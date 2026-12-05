@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="webapp/public/icons/mochi-chi-logo-144.png" width="128" height="128" alt="">
+</p>
+
+<h1 align="center"><img src="docs/images/museum-of-chi-title.svg" width="254" height="40" alt="Museum of CHI"></h1>
+
 MoCHI is a conference companion for ACM CHI. Explore how human–computer interaction (HCI) research changes over time, find people through shared work, plan your conference, and save moments to revisit afterward. We designed it for CHI attendees, including first-time visitors and people who are blind or have low vision (BLV).
 
 ## Watch the competition demo
