@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>MoCHI</title>
+  <meta name="description" content="MoCHI: your CHI programme, plan and guide by voice or text. Explore research, plan sessions and capture conference moments.">
+  <meta name="theme-color" content="#001830">
+  <link rel="icon" href="icons/mochi.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/museum.css">
+  <link rel="stylesheet" href="css/gallery.css">
+  <link rel="stylesheet" href="css/connections.css">
+  <link rel="stylesheet" href="css/about.css?v=8">
+  <link rel="stylesheet" href="css/recap.css">
+  <link rel="stylesheet" href="css/circle-soft.css">
+  <link rel="stylesheet" href="css/sessions-soft.css">
+  <link rel="stylesheet" href="css/assistant.css">
+  <script src="config.js"></script>
+  <script src="js/boot-prefs.js"></script>
+  <script src="vendor/contour/name-search.js" defer></script>
+  <script src="vendor/contour/cscw26-org-utils.js" defer></script>
+  <script src="vendor/contour/award-search.js" defer></script>
+  <script src="vendor/contour/calendar-utils.js" defer></script>
+  <!-- Scan's OCR loader, matchers and Tesseract.js are loaded on the first scan only (js/scan.js loadScanner). -->
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="app" id="app">
+    <header class="appbar" role="banner">
+      <!-- The profile (person) icon holds sign-in, settings, and the inbox. Its dot and name say when something is new.
+           Top right is the MoCHI voice assistant. -->
+      <a href="#/settings" id="nav-settings" class="topbtn settingsbtn" data-tab="settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5v-.5a7.5 7.5 0 0 1 15 0v.5"/></svg>
+        <span class="reminders-dot profile-dot" aria-hidden="true" hidden></span>
+      </a>
+      <a class="brand" href="#/about" aria-label="About Museum of CHI and privacy">
+        <span class="brand-mark">
+          <img class="brandmark brandmark-icon" src="icons/mochi.svg" width="43" height="43" alt="">
+          <span class="brand-tagline">Museum of CHI</span>
+        </span>
+      </a>
+      <div class="account-actions session-account-actions" id="account-actions">
+      <button type="button" id="va-btn" class="topbtn vabtn" aria-label="Ask MoCHI about this page" title="Ask MoCHI about this page" aria-pressed="false"><svg class="va-mark" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path class="va-bar" d="M4 10.5v3"/><path class="va-bar" d="M8 7v10"/><path class="va-bar" d="M12 3.8v16.4"/><path class="va-bar" d="M16 7v10"/><path class="va-bar" d="M20 10.5v3"/></svg><span class="va-end-label">End call</span></button>
+      </div>
+    </header>
+    <div id="banner" class="banner" hidden></div>
+    <main id="main" tabindex="-1"></main>
+    <nav class="topnav tabbar" aria-label="Main">
+      <span class="tabbar-pill" aria-hidden="true"></span>
+      <a href="#/museum" id="nav-museum" class="topbtn tab" data-tab="museum" aria-label="Museum">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 3 8h18z"/><path d="M4 11h16"/><path d="M7 11v7M10.3 11v7M13.7 11v7M17 11v7"/><path d="M3 21h18"/></svg>
+      </a>
+      <a href="#/connections" id="nav-community" class="topbtn tab" data-tab="community" aria-label="Connections">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="7.5" r="3.2"/><circle cx="16" cy="7.5" r="3.2"/><path d="M2.5 20v-.5a5.5 5.5 0 0 1 11 0v.5"/><path d="M13.6 14.6A5.5 5.5 0 0 1 21.5 19.5v.5"/></svg>
+        <span class="tab-count" aria-hidden="true" hidden></span>
+      </a>
+      <a href="#/circle" id="nav-circle" class="topbtn tab" data-tab="circle" aria-label="Circles">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="3.6" r="1.5"/><circle cx="17.9" cy="6.1" r="1.2"/><circle cx="20.4" cy="12" r="1.5"/><circle cx="17.9" cy="17.9" r="1.2"/><circle cx="12" cy="20.4" r="1.5"/><circle cx="6.1" cy="17.9" r="1.2"/><circle cx="3.6" cy="12" r="1.5"/><circle cx="6.1" cy="6.1" r="1.2"/></svg>
+      </a>
+      <a href="#/schedule" id="nav-schedule" class="topbtn tab" data-tab="schedule" aria-label="Schedule" aria-describedby="nav-schedule-desc">
+        <span class="program-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+      </a>
+      <a href="#/guide" id="nav-guide" class="topbtn tab askbtn" data-tab="guide" aria-label="Moments">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16.6 3.6a2.1 2.1 0 0 1 3 3L8.4 17.8 4 19l1.2-4.4z"/><path d="M14.6 5.6l3 3"/><path d="M13 20h7"/></svg>
+      </a>
+    </nav>
+    <span id="nav-schedule-desc" hidden></span>
+    <div id="speech-live" class="sr-only" role="status" aria-live="polite"></div>
+    <span id="sb-state" class="sr-only" aria-hidden="true"></span>
+    <span id="sb-pos" class="sr-only" aria-hidden="true"></span>
+    <section class="speech-mini" id="speechbar" aria-label="Read-aloud controls" hidden>
+      <div class="sb-info">
+        <p class="sb-head"><span class="sb-dot" aria-hidden="true"></span><b class="sb-state-vis">Reading aloud</b> <span class="sb-pos-vis small muted"></span></p>
+        <p class="sb-text small" id="sb-text"></p>
+      </div>
+      <button class="btn sm" id="sb-pause" type="button" aria-label="Pause reading"><span class="sb-ico" aria-hidden="true">❚❚</span><span class="sb-lbl">Pause</span></button>
+    </section>
+    <form class="cmdbar" id="cmdbar" role="search" autocomplete="off" hidden>
+      <label for="cmd" class="sr-only">Ask, or type a command</label>
+      <button class="scancam" id="cmd-scan" type="button" aria-label="Add a photo of a poster or badge: take one or choose one" title="Add a photo" aria-haspopup="menu" aria-expanded="false" aria-controls="scan-menu" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+      <div class="scanmenu" id="scan-menu" role="menu" aria-label="Scan a badge or poster" hidden>
+        <button type="button" role="menuitem" data-scan-src="camera"><span class="scanmenu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l1.5-2h5L16 5h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="4"/></svg></span> Camera</button>
+        <button type="button" role="menuitem" data-scan-src="library"><span class="scanmenu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="15.5" cy="8.5" r="2"/><path d="M3 16l5-5 10 10"/></svg></span> Photos</button>
+      </div>
+      <input type="file" accept="image/*" capture="environment" id="askscanfile" class="sr-only" tabindex="-1" aria-hidden="true">
+      <input type="file" accept="image/*" id="askscanpick" class="sr-only" tabindex="-1" aria-hidden="true">
+      <div class="cmdwrap">
+        <textarea id="cmd" name="cmd" rows="1" enterkeyhint="send" placeholder="Ask, or type a command…" aria-autocomplete="list" aria-controls="suggest" autocapitalize="off" spellcheck="false"></textarea>
+        <button class="search-clear" id="cmd-clear" type="button" aria-label="Clear the field" hidden>×</button>
+        <ul id="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+      </div>
+      <button class="send" type="submit" aria-label="Save note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+      <button class="voice-chat-btn" id="voice-chat-btn" type="button" hidden aria-label="Start voice chat"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 10v4M9 6v12M13 8.5v7M17 5v14M21 10v4"/></svg></button>
+      <button class="mic" id="mic" type="button" aria-label="Start voice input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+    </form>
+  </div>
+  <div id="status" class="sr-only" role="status" aria-live="polite"></div>
+  <div id="alert" class="sr-only" role="alert"></div>
+  <div id="toast" class="toast" hidden></div>
+  <div id="overlay"></div>
+  <noscript><p class="noscript">MoCHI needs JavaScript. Programme data: <a href="https://chidigitalexperience.org/programme-data/">chidigitalexperience.org/programme-data</a>.</p></noscript>
+</body>
+</html>

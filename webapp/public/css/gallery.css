@@ -1,0 +1,1305 @@
+/* Museum floor gallery (js/museum/gallery-room.js): the room you step into from a tower floor,
+   the free-form board of every work, and the full-screen work viewer. Colours follow the museum
+   look (day / UIUC stone / night) through the .museum-root tokens. */
+
+.museum-root .gal {
+  --gal-wall: #f4f2ed;
+  --gal-wall-shade: #e9e6de;
+  --gal-ceiling: #e6e2d9;
+  --gal-floor: #d8cdbc;
+  --gal-floor-line: rgba(120, 98, 70, 0.16);
+  --gal-frame: #2a2724;
+  --gal-mat: #fbfaf7;
+  --gal-spot: rgba(255, 246, 222, 0.85);
+  --gal-board-bg: #ebeae6;
+  --gal-card-shadow: 0 1px 2px rgba(20, 24, 32, 0.08), 0 8px 22px rgba(20, 24, 32, 0.08);
+  --gal-float: rgba(255, 255, 255, 0.92);
+  --gal-panel: #ffffff;
+  --gal-fab: var(--accent, #3d6fa3);
+  --gal-fab-ink: #fff;
+  --gal-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  background: var(--gal-wall);
+  color: var(--ink-primary, #1b1d21);
+  font-family: var(--font-ui, system-ui, sans-serif);
+  -webkit-tap-highlight-color: transparent;
+}
+.museum-root.look-stone .gal {
+  --gal-wall: #fbf9f5;
+  --gal-wall-shade: #efe9de;
+  --gal-ceiling: #eee9df;
+  --gal-floor: #e4dccd;
+  --gal-frame: #13294b;
+  --gal-board-bg: #f1eee8;
+}
+.museum-root.look-night .gal {
+  --gal-wall: #1b2231;
+  --gal-wall-shade: #151b27;
+  --gal-ceiling: #121722;
+  --gal-floor: #10151e;
+  --gal-floor-line: rgba(140, 170, 214, 0.10);
+  --gal-frame: #0a0d13;
+  --gal-mat: #e9e6de;
+  --gal-spot: rgba(255, 226, 170, 0.32);
+  --gal-board-bg: #0f141d;
+  --gal-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px rgba(0, 0, 0, 0.35);
+  --gal-float: rgba(24, 31, 45, 0.92);
+  --gal-panel: #1d2535;
+  --gal-fab-ink: #0e131d;
+}
+.museum-root .gal.is-future { --gal-wall: #eef4fa; --gal-wall-shade: #e1eaf4; --gal-floor: #d6e1ec; }
+.museum-root.look-night .gal.is-future { --gal-wall: #18243a; --gal-floor: #0f1828; }
+.gal[hidden], .gal [hidden] { display: none !important; }
+
+/* Entry: the 3D camera has already dived into the floor; the room resolves out of a soft blur. */
+.gal { opacity: 0; transform: scale(1.06); filter: blur(6px); transition: opacity 0.55s ease, transform 0.75s var(--gal-ease), filter 0.6s ease; }
+.gal.in { opacity: 1; transform: none; filter: none; }
+.gal.out { opacity: 0; transform: scale(0.94); filter: blur(4px); transition-duration: 0.38s; pointer-events: none; }
+
+/* ------------------------------------------------------------------ room */
+.gal-room { position: absolute; inset: 0; }
+.gal-ceiling {
+  position: absolute; left: 0; right: 0; top: 0; height: var(--ceiling, 54px);
+  background: linear-gradient(var(--gal-ceiling), var(--gal-wall-shade));
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.05);
+}
+.gal-ceiling::after { /* the lighting track */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 3px;
+  background: rgba(0, 0, 0, 0.14); border-radius: 2px;
+}
+.gal-room::before { /* soft vignette so the wall reads as a room, not a page */
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.07));
+}
+.gal-floor {
+  position: absolute; left: 0; right: 0; top: var(--floor-top, 70%); bottom: 0; overflow: hidden;
+  background: var(--gal-floor); perspective: 340px; perspective-origin: 50% 0;
+  box-shadow: inset 0 6px 0 -2px var(--gal-wall-shade), inset 0 14px 22px -12px rgba(0, 0, 0, 0.18);
+}
+.gal-floor-plane { /* boards recede to the skirting and slide past as you walk */
+  position: absolute; left: -150%; right: -150%; top: 0; height: 260%;
+  transform-origin: 50% 0; transform: rotateX(62deg);
+  background-image: repeating-linear-gradient(90deg, transparent 0 118px, var(--gal-floor-line) 118px 120px),
+    linear-gradient(rgba(255, 255, 255, 0.14), transparent 40%);
+}
+.gal-track {
+  position: absolute; inset: 0; z-index: 2;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  overscroll-behavior-x: contain; touch-action: pan-x; outline: none;
+}
+.gal-track::-webkit-scrollbar { display: none; }
+.gal-track.is-dragging { cursor: grabbing; }
+.gal-track:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+.gal-strip { display: flex; height: 100%; width: max-content; padding: 0 12vw 0 0; }
+
+.gal-entry, .gal-bay, .gal-exit-wall { position: relative; flex: none; height: 100%; }
+.gal-entry {
+  width: max(300px, min(70vw, 560px)); padding: var(--wall-top) 28px 0 max(24px, 7vw);
+  display: flex; flex-direction: column; justify-content: center; max-height: var(--floor-top);
+}
+.gal-entry-kicker { margin: 0 0 6px; font: 600 12px/1.2 var(--font-mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+.gal-entry-title { margin: 0; font: 700 clamp(34px, 7vw, 68px)/0.98 var(--font-display, system-ui); letter-spacing: -0.02em; }
+.gal-entry-title span { display: block; font-weight: 400; color: var(--ink-secondary); }
+.gal-entry-sub { margin: 12px 0 0; font: 500 13px/1.3 var(--font-mono, monospace); color: var(--ink-muted); }
+.gal-entry-hint { margin: 26px 0 0; font-size: 13px; color: var(--ink-muted); }
+.gal-entry-hint b { display: inline-block; font-weight: 400; animation: gal-nudge 1.8s ease-in-out infinite; }
+@keyframes gal-nudge { 50% { transform: translateX(6px); } }
+
+.gal-bay { --bay-pad: 40px; width: calc(var(--bw) * var(--hang) + var(--bay-pad) * 2 + var(--hang) * 0.42); }
+.gal-bay::before { /* a hairline between bays, like a wall joint */
+  content: ""; position: absolute; left: 0; top: var(--ceiling); bottom: calc(100% - var(--floor-top)); width: 1px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.06) 20%, rgba(0, 0, 0, 0.06) 80%, transparent);
+}
+.gal-bay-label {
+  position: absolute; left: var(--bay-pad); top: calc(var(--wall-top) - 46px);
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; max-width: min(calc(100vw - 72px), 640px);
+  font: 600 15px/1.2 var(--font-display, system-ui); letter-spacing: 0.01em;
+}
+.gal-bay-label .gal-dot { align-self: center; }
+.gal-bay-n { font: 500 12px/1 var(--font-mono, monospace); color: var(--ink-muted); }
+.gal-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cat, var(--accent)); flex: none; display: inline-block; }
+.gal-bay .gal-dot { background: var(--cat); }
+.gal-hang { position: absolute; inset: 0; }
+
+.gal-hung {
+  position: absolute; padding: 0; border: 0; background: none; cursor: pointer;
+  left: calc(var(--bay-pad) + var(--x) * var(--hang)); top: calc(var(--wall-top) + var(--y) * var(--hang));
+  width: calc(var(--w) * var(--hang)); height: calc(var(--h) * var(--hang));
+  transition: transform 0.5s var(--gal-ease);
+}
+/* The frame is the colour (theme, or category beyond papers); the picture inside is the talk. */
+.gal-frame {
+  position: absolute; inset: 0; display: block; border-radius: 3px;
+  background: var(--cat, var(--gal-frame));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 2px 3px rgba(0, 0, 0, 0.18), 0 14px 26px -10px rgba(0, 0, 0, 0.35);
+}
+.gal-mat {
+  position: absolute; inset: clamp(5px, calc(0.035 * var(--hang)), 12px); display: block; overflow: hidden;
+  background: var(--gal-mat); box-shadow: inset 0 0 0 4px var(--gal-mat);
+}
+.gal-hung.is-predicted .gal-frame { background: transparent; outline: 3px dashed var(--cat); outline-offset: -3px; box-shadow: none; }
+.gal-thumbs { position: absolute; inset: 4px; display: grid; gap: 3px; background: #111; }
+.gal-thumbs.n4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.gal-thumbs img.is-missing { visibility: hidden; }
+.gal-thumbs img {
+  width: 100%; height: 100%; object-fit: cover; display: block; min-height: 0;
+  background: color-mix(in srgb, var(--cat) 30%, #1b1d21);
+}
+/* No talk video: the title, typeset on the mat like a catalogue plate. */
+.gal-titlecard {
+  position: absolute; inset: 0; display: flex; align-items: center; padding: 6% 8%; overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cat) 10%, var(--gal-mat)), var(--gal-mat));
+}
+.gal-titlecard-text {
+  font: 600 calc(clamp(9px, calc(0.05 * var(--hang)), 19px) * var(--tf, 1))/1.2 "Playfair Display", Georgia, serif; color: #23252b;
+  overflow-wrap: break-word; hyphens: auto; min-width: 0; max-height: 100%;
+}
+.gal-play-badge {
+  position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(0, 0, 0, 0.55); color: #fff; pointer-events: none;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); transition: transform 0.25s var(--gal-ease), background 0.2s;
+}
+.gal-play-badge svg { width: 20px; height: 20px; fill: currentColor; margin-left: 2px; }
+.gal-spot { /* each frame has its own light from the track above */
+  position: absolute; left: -40%; right: -40%; bottom: 45%; height: 160%; pointer-events: none;
+  background: radial-gradient(50% 60% at 50% 60%, var(--gal-spot), transparent 70%);
+  opacity: 0.35; transition: opacity 0.6s ease;
+}
+.gal-hung.is-near .gal-spot, .gal-hung:hover .gal-spot, .gal-hung:focus-visible .gal-spot { opacity: 1; }
+.gal-hung.is-near { transform: translateY(-3px); }
+.gal-hung:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; }
+
+/* frames are hung one after another as the room resolves */
+.gal.in .gal-hung { animation: gal-hang-in 0.7s var(--gal-ease) both; animation-delay: calc(0.1s + var(--d) * 0.04s); }
+.gal.is-loading .gal-entry-walk, .gal:not(.is-loading) .gal-entry-loading { display: none; }
+.gal-entry-loading { animation: gal-breathe 1.4s ease-in-out infinite; }
+@keyframes gal-breathe { 50% { opacity: 0.45; } }
+@keyframes gal-hang-in { from { opacity: 0; transform: translateY(-14px) rotate(-1.2deg); } }
+
+.gal-seeall {
+  position: absolute; left: calc(var(--bay-pad) + var(--bw) * var(--hang) + var(--hang) * 0.08);
+  top: calc(var(--wall-top) + var(--hang) * 0.28); width: calc(var(--hang) * 0.3); min-width: 96px; min-height: calc(var(--hang) * 0.44);
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px;
+  padding: 12px; border: 1px solid color-mix(in srgb, var(--ink-primary) 14%, transparent); border-radius: 4px;
+  background: color-mix(in srgb, var(--gal-mat) 70%, transparent); color: var(--ink-primary); cursor: pointer; text-align: left;
+  font: 500 12px/1.25 var(--font-ui);
+  transition: background 0.2s ease, transform 0.3s var(--gal-ease);
+}
+.gal-seeall:hover { background: var(--gal-mat); transform: translateY(-2px); }
+.gal-seeall:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.gal-seeall-n { font: 700 20px/1 var(--font-display); }
+.gal-seeall-l { color: var(--ink-secondary); }
+.gal-exit-wall { width: max(240px, 40vw); }
+.gal-exit-wall .gal-seeall { --bw: 0; --bay-pad: 24px; left: 24px; width: 180px; }
+
+/* the frame you stand in front of, read out like a wall label */
+.gal-guide {
+  position: absolute; z-index: 3; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  width: min(520px, calc(100% - 32px)); transform: translate(-50%, 10px); opacity: 0; pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.4s var(--gal-ease);
+}
+.gal-guide.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.gal-guide-card {
+  display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px 14px; border: 0; border-radius: 14px;
+  background: var(--gal-float); color: var(--ink-primary); text-align: left; cursor: pointer;
+  box-shadow: var(--gal-card-shadow); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.gal-guide-card .gal-dot { margin-top: 5px; }
+.gal-guide-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gal-guide-title { font: 600 14px/1.3 var(--font-ui); overflow-wrap: anywhere; }
+.gal-guide-sub { font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ------------------------------------------------------------------ chrome (shared by room and board) */
+.gal-top {
+  position: absolute; z-index: 5; left: 0; right: 0; top: 0; height: 54px; padding: 0 8px;
+  padding-top: env(safe-area-inset-top, 0px);
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; pointer-events: none;
+}
+.gal-top > * { pointer-events: auto; }
+.gal-top-title { text-align: center; font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gal-icon-btn {
+  width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0;
+  background: transparent; color: var(--ink-primary); cursor: pointer;
+}
+.gal-icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gal-icon-btn:hover { background: var(--surface-soft); }
+.gal-icon-btn:focus-visible, .gal-fab:focus-visible, .gal-map-dot:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.gal-bar {
+  position: absolute; z-index: 5; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none;
+}
+.gal-bar > * { pointer-events: auto; }
+.gal-map {
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+  min-width: 0; flex: 0 1 auto; overflow-x: auto; scrollbar-width: none;
+  background: var(--gal-float); box-shadow: var(--gal-card-shadow);
+}
+.gal-map::-webkit-scrollbar { display: none; }
+.gal-map-dot { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; padding: 0; }
+.gal-map-dot span { width: 12px; height: 12px; border-radius: 50%; background: var(--cat); opacity: 0.45; transition: transform 0.25s var(--gal-ease), opacity 0.25s ease; }
+.gal-map-dot[aria-current="true"] span { opacity: 1; transform: scale(1.35); }
+.gal-fab {
+  width: 52px; height: 52px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; flex: none;
+  background: var(--gal-fab); color: var(--gal-fab-ink); box-shadow: 0 6px 18px color-mix(in srgb, var(--gal-fab) 40%, transparent);
+  transition: transform 0.2s var(--gal-ease);
+}
+.gal-fab:active { transform: scale(0.94); }
+.gal-fab svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.gal.board-open > .gal-top, .gal.board-open > .gal-bar, .gal.board-open .gal-guide, .gal.board-open > .gal-search-panel { visibility: hidden; }
+
+/* ------------------------------------------------------------------ search (room top bar) */
+.gal-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+.gal-top-room { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 320px) max-content; }
+.gal-top-room > .gal-exit { justify-self: start; }
+.gal-search { justify-self: end; display: flex; justify-content: flex-end; width: min(320px, 100%); min-width: 44px; }
+.gal-search-box {
+  position: relative; display: flex; align-items: center; width: 100%; height: 40px; border-radius: 999px;
+  background: var(--gal-float); box-shadow: var(--gal-card-shadow); color: var(--ink-muted);
+}
+.gal-search-box > svg { position: absolute; left: 12px; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
+.gal-search-input {
+  flex: 1; min-width: 0; height: 100%; border: 0; background: none; padding: 0 36px 0 38px; border-radius: 999px;
+  font: inherit; font-size: 16px; color: var(--ink-primary); outline: none; -webkit-appearance: none; appearance: none;
+}
+.gal-search-input::-webkit-search-cancel-button { display: none; }
+.gal-search-input::placeholder { color: var(--ink-muted); }
+.gal-search-box:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
+.gal-search-clear {
+  position: absolute; right: 4px; width: 32px; height: 32px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center;
+  background: none; color: var(--ink-muted); cursor: pointer;
+}
+.gal-search-clear svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.gal-search-input:placeholder-shown ~ .gal-search-clear { display: none; }
+.gal-search-open { display: none; }
+@media (max-width: 719px) {
+  .gal-search { width: auto; }
+  .gal-search-box { display: none; }
+  .gal-search-open { display: grid; }
+  .gal-top-room { grid-template-columns: 44px minmax(0, 1fr) max-content max-content; }
+  .gal-top-room.is-searching { grid-template-columns: 44px minmax(0, 1fr) max-content; gap: 6px; }
+  .gal-top-room.is-searching .gal-top-title, .gal-top-room.is-searching .gal-search-open { display: none; }
+  .gal-top-room.is-searching .gal-search { width: 100%; }
+  .gal-top-room.is-searching .gal-search-box { display: flex; }
+  .gal-top-room.is-searching .gal-search-input:placeholder-shown ~ .gal-search-clear { display: grid; }
+}
+.gal-search-panel {
+  position: absolute; z-index: 6; top: calc(54px + env(safe-area-inset-top, 0px)); right: 8px;
+  width: min(460px, calc(100% - 16px)); max-height: calc(100% - 54px - 96px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: 18px;
+  background: var(--gal-panel); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 18px 44px rgba(0, 0, 0, 0.18);
+  animation: gal-s-in 0.18s var(--gal-ease) both;
+}
+@keyframes gal-s-in { from { opacity: 0; transform: translateY(-4px); } }
+.gal-search-panel mark { background: color-mix(in srgb, var(--accent, #3d6fa3) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.gal-s-h { margin: 10px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.gal-s-empty { margin: 0; padding: 14px; font-size: 13px; color: var(--ink-secondary); }
+.gal-s-all, .gal-s-more, .gal-s-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; color: inherit; text-align: left;
+  font: inherit; cursor: pointer; border-radius: 12px; padding: 8px 10px;
+}
+.gal-s-all { justify-content: space-between; font-size: 13px; color: var(--ink-secondary); background: var(--surface-soft); }
+.gal-s-all-go, .gal-s-more { color: var(--accent); font-weight: 600; }
+.gal-s-all-go { color: var(--ink-primary); text-decoration: underline; text-underline-offset: 3px; } /* on the tinted row, accent text was too faint */
+.gal-s-row, .gal-s-all, .gal-s-more { min-height: 44px; }
+.gal-s-more { justify-content: center; font-size: 13px; margin-top: 2px; }
+.gal-s-all:hover, .gal-s-more:hover, .gal-s-row:hover { background: var(--surface-soft); }
+.gal-s-all:focus-visible, .gal-s-more:focus-visible, .gal-s-row:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.gal-s-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.gal-s-title { font-size: 13.5px; line-height: 1.3; overflow-wrap: anywhere; }
+.gal-s-meta, .gal-s-snip { font-size: 12px; line-height: 1.3; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gal-s-snip { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--ink-secondary); }
+.gal-s-n { flex: none; font-size: 12px; color: var(--ink-muted); }
+.gal-s-avatar {
+  flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; background: var(--surface-soft); color: var(--ink-secondary);
+}
+.gal-s-swatch { flex: none; width: 14px; height: 14px; margin: 0 9px; border-radius: 4px; background: var(--cat); }
+.gal-s-work { align-items: flex-start; }
+.gal-s-media {
+  position: relative; flex: none; width: 76px; aspect-ratio: 16 / 9; border-radius: 7px; overflow: hidden;
+  background: var(--cat); box-shadow: inset 0 0 0 3px var(--cat);
+}
+.gal-s-media .gal-thumbs { inset: 3px; gap: 0; border-radius: 4px; overflow: hidden; }
+.gal-s-media .gal-titlecard { display: none; }
+
+/* ------------------------------------------------------------------ board */
+.gal-board { position: absolute; inset: 0; z-index: 10; background: var(--gal-board-bg); }
+.gal-board.in { animation: gal-board-in 0.45s var(--gal-ease) both; }
+@keyframes gal-board-in { from { opacity: 0; transform: scale(0.98); } }
+.gal-board-viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; outline: none; }
+.gal-board-viewport.is-dragging { cursor: grabbing; }
+.gal-board-viewport:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+.gal-board-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; --inv: 1; }
+.gal-card {
+  position: absolute; padding: 6px; border: 0; border-radius: 12px; cursor: pointer;
+  background: var(--pat, linear-gradient(transparent, transparent)), var(--cat); box-shadow: var(--gal-card-shadow);
+  transition: transform 0.35s var(--gal-ease), box-shadow 0.35s ease;
+  animation: gal-card-in 0.45s var(--gal-ease) both;
+}
+@keyframes gal-card-in { from { opacity: 0; transform: scale(0.94); } }
+.gal-card:hover { transform: translateY(-3px) scale(1.015); }
+.gal-card:has(.gal-card-open:focus-visible) { outline: 4px solid var(--accent); outline-offset: 3px; }
+.gal-card-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; outline: none; }
+.gal-card.is-predicted { background: transparent; outline: 3px dashed var(--cat); outline-offset: -3px; }
+.gal-card-body {
+  position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; border-radius: 7px; overflow: hidden;
+  background: var(--gal-mat); color: #23252b; text-align: left;
+}
+.gal-card-media { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #111; }
+.gal-card .gal-thumbs { inset: 0; gap: 0; }
+.gal-card .gal-play-badge { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+.gal-card:hover .gal-play-badge { transform: scale(1.12); background: var(--cat); }
+/* The full title, always: the card is sized for it (CARD_TEXT in gallery-layout.js), never cut with "…". */
+.gal-card-title { display: block; flex: 1; padding: 8px 10px; font: 600 12.5px/16.5px var(--font-ui); overflow-wrap: anywhere; }
+.gal-card-body.is-plate { justify-content: center; background: linear-gradient(135deg, color-mix(in srgb, var(--cat) 12%, var(--gal-mat)), var(--gal-mat)); }
+.gal-card-body.is-plate .gal-card-title { flex: none; font: 600 15px/19.5px "Playfair Display", Georgia, serif; }
+.gal-board-layer.is-far .gal-card-body { visibility: hidden; } /* far out: colour and pattern tiles only */
+
+/* pinned notes: a bubble tied to the first card of each island by a thin line */
+.gal-note { position: absolute; pointer-events: none; }
+.gal-note::before {
+  content: ""; position: absolute; left: 22px; top: 30px; width: 1px;
+  height: calc(var(--ly) - 30px); background: color-mix(in srgb, var(--ink-primary) 35%, transparent);
+}
+.gal-note::after {
+  content: ""; position: absolute; left: 19px; top: calc(var(--ly) - 4px); width: 7px; height: 7px; border-radius: 50%;
+  background: var(--gal-mat); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink-primary) 45%, transparent);
+}
+.gal-note-bubble {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 7px; border-radius: 999px; white-space: nowrap;
+  background: var(--gal-float); box-shadow: var(--gal-card-shadow); font: 600 14px/1.2 var(--font-ui); color: var(--ink-primary);
+}
+.gal-note-bubble .gal-dot { width: 18px; height: 18px; background: var(--cat); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.5); }
+.gal-note-n { font: 500 12px/1 var(--font-mono, monospace); color: var(--ink-muted); }
+.gal-note-label { max-width: 330px; overflow: hidden; text-overflow: ellipsis; }
+/* Zoomed out, labels keep a readable size on screen (up to a point) so islands stay named. */
+.gal-note-bubble { transform-origin: 0 100%; transform: scale(clamp(1, calc(var(--inv) * 0.8), 9)); }
+.gal-board-layer.is-far .gal-note::before, .gal-board-layer.is-far .gal-note::after { opacity: 0; }
+
+.gal-zoom-pill {
+  position: absolute; z-index: 6; left: 50%; top: calc(58px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -4px);
+  padding: 5px 12px; border-radius: 999px; background: var(--gal-float); box-shadow: var(--gal-card-shadow);
+  font: 600 12px/1.2 var(--font-mono, monospace); color: var(--ink-secondary); opacity: 0; transition: opacity 0.2s ease, transform 0.25s var(--gal-ease);
+}
+.gal-zoom-pill.on { opacity: 1; transform: translate(-50%, 0); }
+.gal-board .gal-top { background: linear-gradient(var(--gal-board-bg) 40%, transparent); }
+.gal-board-who {
+  display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 999px;
+  background: var(--gal-float); box-shadow: var(--gal-card-shadow); font-size: 12px; color: var(--ink-secondary);
+}
+.gal-stack { display: flex; }
+.gal-stack span {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--cat); margin-left: -9px;
+  box-shadow: 0 0 0 2px var(--gal-float);
+}
+.gal-stack span:first-child { margin-left: 0; }
+
+/* ------------------------------------------------------------------ viewer */
+.gal-viewer {
+  position: absolute; inset: 0; z-index: 20;
+  background: color-mix(in srgb, var(--gal-board-bg) 94%, transparent);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.gal-viewer.in { animation: gal-fade 0.3s ease both; }
+@keyframes gal-fade { from { opacity: 0; } }
+.gal-viewer-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: 64px 16px 40px; }
+.gal-viewer-close { position: absolute; z-index: 2; top: calc(8px + env(safe-area-inset-top, 0px)); right: 8px; background: var(--gal-float); box-shadow: var(--gal-card-shadow); }
+/* Phones: art first, sized so the title and the first related works peek in below. */
+/* The talk in its coloured frame, then its label, then the rest of its session peeking in below. */
+.gal-viewer-fig { margin: 0 auto; width: min(100%, 860px); aspect-ratio: 16 / 9.4; position: relative; }
+.gal-viewer-fig .gal-frame { --hang: 500px; transition: transform 0.5s var(--gal-ease); border-radius: 6px; background: var(--pat, linear-gradient(transparent, transparent)), var(--cat); }
+.gal-viewer-fig .gal-mat { inset: 10px; border-radius: 3px; background: #000; box-shadow: none; }
+.gal-viewer-fig .gal-titlecard { background: linear-gradient(135deg, color-mix(in srgb, var(--cat) 12%, var(--gal-mat)), var(--gal-mat)); }
+.gal-viewer-fig .gal-titlecard-text { font-size: calc(clamp(18px, 3vw, 30px) * max(0.62, var(--tf, 1))); }
+.gal-viewer-fig.is-predicted .gal-frame { background: transparent; outline: 3px dashed var(--cat); }
+.gal-player { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.gal-poster { position: absolute; inset: 0; padding: 0; border: 0; background: #000; cursor: pointer; }
+.gal-poster .gal-thumbs { inset: 0; gap: 0; }
+.gal-poster .gal-play-badge { width: 68px; height: 68px; margin: -34px 0 0 -34px; }
+.gal-poster .gal-play-badge svg { width: 30px; height: 30px; }
+.gal-poster:hover .gal-play-badge, .gal-poster:focus-visible .gal-play-badge { background: var(--cat); transform: scale(1.08); }
+.gal-poster:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+.gal-viewer-text { max-width: 620px; margin: 22px auto 0; }
+.gal-viewer-kicker { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; font-size: 12px; color: var(--ink-muted); }
+.gal-viewer-kicker .gal-dot { background: var(--cat); }
+.gal-viewer-title { margin: 0; font: 700 clamp(20px, 3.2vw, 28px)/1.2 var(--font-display); outline: none; }
+.gal-viewer-authors { margin: 8px 0 0; font-size: 14px; color: var(--ink-secondary); }
+.gal-viewer-abs { margin: 14px 0 0; font-size: 14px; line-height: 1.55; color: var(--ink-secondary); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.gal-viewer-links { display: flex; gap: 8px; margin: 14px 0 0; }
+.gal-link {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px;
+  background: var(--surface-soft); color: var(--ink-primary); text-decoration: none; font-size: 13px; font-weight: 600;
+}
+.gal-link:hover { background: var(--surface-hover); }
+.gal-related { max-width: 820px; margin: 30px auto 0; }
+.gal-related-h { margin: 0 0 12px; font: 600 13px/1.3 var(--font-ui); color: var(--ink-muted); }
+.gal-related-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; }
+.gal-rel {
+  display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 0; border: 0; background: none;
+  text-align: left; color: var(--ink-primary); cursor: pointer;
+}
+.gal-rel-media {
+  position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden;
+  border: 5px solid var(--cat); background: var(--gal-mat); box-shadow: var(--gal-card-shadow);
+}
+.gal-rel-media .gal-thumbs { inset: 0; gap: 0; }
+/* #289: a work with no talk video shows its title inside the frame (fitted to it); a talk's title is printed under it. */
+.gal-rel-media .gal-titlecard { padding: 8%; }
+.gal-rel-media .gal-titlecard-text { font-size: 13px; line-height: 1.25; }
+.gal-rel-by { display: block; margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--ink-muted); overflow-wrap: anywhere; }
+.gal-rel-media .gal-play-badge { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
+.gal-rel-title { font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
+.gal-rel:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 12px; }
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  /* Wide screens: the talk and its label side by side, like a plate in a catalogue. */
+  .gal-viewer-scroll {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 40px; align-content: start;
+    padding: 76px max(32px, 5vw) 48px;
+  }
+  .gal-viewer-fig { width: min(100%, 100vh); margin: 0 0 0 auto; align-self: center; }
+  .gal-viewer-text { margin: 0; align-self: center; max-width: 480px; }
+  .gal-related { grid-column: 1 / -1; max-width: none; width: 100%; }
+}
+@media (min-width: 900px) {
+  .gal-related-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .gal-guide { bottom: 84px; } /* above the bar: the map grows with the number of walls */
+  .gal-bar { left: 24px; right: 24px; bottom: 20px; }
+}
+
+@media (max-width: 420px) {
+  .gal-map-dot span { width: 10px; height: 10px; } /* the dots stay 44px targets; the map scrolls sideways */
+  .gal-bay-label { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gal, .gal.in, .gal.out { transition: opacity 0.2s ease; transform: none; filter: none; }
+  .gal.in .gal-hung, .gal-card, .gal-board.in, .gal-viewer.in, .gal-entry-hint b, .gal-entry-loading { animation: none; }
+  .gal-viewer-fig .gal-frame { transition: none; }
+}
+:root.reduce-motion .gal, :root.reduce-motion .gal.in { transition: opacity 0.2s ease; transform: none; filter: none; }
+:root.reduce-motion .gal.in .gal-hung, :root.reduce-motion .gal-card { animation: none; }
+
+/* While the camera dives into a floor, the tower's chrome steps aside. */
+.museum-root.is-diving > :not(.gal):not(#canvas-wrap) { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+.museum-root .spec-walk-in { margin-left: auto; font-weight: 700; color: var(--accent); }
+
+/* ------------------------------------------------------------------ kinds of paper: border patterns */
+/* Same colour (the theme), different texture: one pattern per contribution kind (a guess, see the key). */
+.museum-root .gal { --pat-ink: rgba(255, 255, 255, 0.5); }
+.museum-root.look-night .gal { --pat-ink: rgba(0, 0, 0, 0.42); }
+.k-build { --pat: repeating-linear-gradient(45deg, var(--pat-ink) 0 6px, transparent 6px 16px); }
+.k-experiment { --pat: radial-gradient(circle, var(--pat-ink) 0 3.6px, transparent 4.2px) 0 0 / 14px 14px; }
+.k-field { --pat: repeating-linear-gradient(0deg, var(--pat-ink) 0 5px, transparent 5px 14px); }
+.k-design { --pat: repeating-linear-gradient(45deg, var(--pat-ink) 0 2.5px, transparent 2.5px 12px), repeating-linear-gradient(-45deg, var(--pat-ink) 0 2.5px, transparent 2.5px 12px); }
+.k-data { --pat: conic-gradient(var(--pat-ink) 25%, transparent 0 50%, var(--pat-ink) 0 75%, transparent 0) 0 0 / 16px 16px; }
+.k-argue { --pat: repeating-linear-gradient(90deg, var(--pat-ink) 0 5px, transparent 5px 14px); }
+.gal-kind-swatch {
+  flex: none; display: inline-block; width: 18px; height: 18px; border-radius: 5px;
+  background: var(--pat, linear-gradient(transparent, transparent)), var(--cat, var(--ink-muted));
+}
+.gal-s-media.k-build, .gal-s-media.k-experiment, .gal-s-media.k-field, .gal-s-media.k-design, .gal-s-media.k-data, .gal-s-media.k-argue {
+  background: var(--pat), var(--cat);
+}
+
+/* ------------------------------------------------------------------ awards */
+/* Best Paper: a gold cup. Honorable Mention: a silver-blue rosette. */
+.gal-award { --aw: #c9971c; --aw-ink: #fff; display: inline-grid; place-items: center; flex: none; }
+.gal-award.is-hm { --aw: #6f86a6; }
+.gal-award svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gal-award svg .fill { fill: currentColor; fill-opacity: 0.22; }
+.gal-award.on-card {
+  position: absolute; z-index: 2; top: -9px; right: -9px; width: 30px; height: 30px; padding: 5px; border-radius: 50%;
+  background: var(--aw); color: var(--aw-ink); box-shadow: 0 0 0 2px var(--gal-board-bg), 0 3px 8px rgba(0, 0, 0, 0.3);
+  /* stays readable when the board is zoomed far out, like the pinned notes */
+  transform: scale(clamp(1, calc(var(--inv) * 0.55), 6)); transform-origin: 70% 30%;
+}
+.gal-card.has-award { z-index: 1; }
+.gal-pins {
+  position: absolute; z-index: 2; top: calc(-0.05 * var(--hang)); right: calc(-0.03 * var(--hang)); display: flex; gap: 4px; pointer-events: none;
+}
+.gal-pin {
+  display: inline-flex; align-items: center; gap: 2px; height: clamp(22px, calc(0.075 * var(--hang)), 32px); padding: 0 7px 0 3px; border-radius: 999px;
+  background: var(--aw, #c9971c); color: #fff; font: 700 clamp(11px, calc(0.034 * var(--hang)), 14px)/1 var(--font-ui); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+}
+.gal-pin.is-best { --aw: #c9971c; }
+.gal-pin.is-hm { --aw: #6f86a6; }
+.gal-pin:not(:has(b)) { padding-right: 3px; }
+/* The count is drawn by CSS, so the frame's spoken name (which already says "2 Honorable Mentions") matches its text. */
+.gal-pin b::after { content: attr(data-n); }
+.gal-pin .gal-award { width: calc(clamp(22px, calc(0.075 * var(--hang)), 32px) - 6px); height: calc(clamp(22px, calc(0.075 * var(--hang)), 32px) - 6px); }
+.gal-bay-awards { display: inline-flex; gap: 8px; align-self: center; }
+.gal-bay-aw { display: inline-flex; align-items: center; gap: 3px; font: 600 12px/1 var(--font-mono, monospace); color: var(--ink-secondary); }
+.gal-bay-aw .gal-award { width: 18px; height: 18px; color: var(--aw); }
+.gal-award.on-row {
+  position: absolute; z-index: 1; top: 2px; right: 2px; width: 18px; height: 18px; padding: 2px; border-radius: 50%;
+  background: var(--aw); color: #fff;
+}
+.gal-viewer-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.gal-tag {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 999px;
+  background: var(--surface-soft); font-size: 12px; color: var(--ink-secondary);
+}
+.gal-tag .gal-award { width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: var(--aw); color: #fff; }
+.gal-tag .gal-kind-swatch { --cat: var(--ink-muted); }
+.gal-tag.is-best, .gal-tag.is-hm { color: var(--ink-primary); font-weight: 600; }
+.gal-tag-note { color: var(--ink-muted); font-style: italic; }
+
+/* board: awards button, key, and filtering */
+.gal-board-who { min-width: 0; overflow: hidden; }
+.gal-board-count { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gal-awards-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px 0 10px; margin-left: auto; border: 0; border-radius: 999px;
+  background: var(--gal-float); color: #a87a0c; font: 700 13px/1 var(--font-ui); cursor: pointer; box-shadow: var(--gal-card-shadow);
+}
+.museum-root.look-night .gal-awards-btn { color: #e6b843; }
+.gal-awards-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.gal-awards-btn svg .fill { fill: currentColor; fill-opacity: 0.25; }
+.gal-awards-btn[aria-pressed="true"] { background: #c9971c; color: #fff; }
+.gal-awards-btn:focus-visible, .gal-key-row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gal-key {
+  position: absolute; z-index: 7; top: calc(54px + env(safe-area-inset-top, 0px)); right: 8px; width: min(340px, calc(100% - 16px));
+  max-height: calc(100% - 140px); overflow-y: auto; padding: 8px; border-radius: 16px;
+  background: var(--gal-panel);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 18px 44px rgba(0, 0, 0, 0.18); animation: gal-s-in 0.18s var(--gal-ease) both;
+}
+.gal-key-h { margin: 8px 8px 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted); }
+.gal-key-h span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.gal-key-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: 10px;
+  background: none; color: var(--ink-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+}
+.gal-key-row:hover { background: var(--surface-soft); }
+.gal-key-row[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.gal-key-row .gal-award { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: var(--aw); color: #fff; }
+.gal-key-row > span:nth-child(2) { flex: 1; }
+.gal-key-n { color: var(--ink-muted); font-size: 12px; }
+.gal-key-note { margin: 8px; font-size: 12px; line-height: 1.4; color: var(--ink-muted); }
+.gal-board-layer[data-only] .gal-card { transition: opacity 0.25s ease, filter 0.25s ease, transform 0.35s var(--gal-ease); }
+.gal-board-layer[data-only="awards"] .gal-card:not(.has-award),
+.gal-board-layer[data-only="build"] .gal-card:not(.k-build),
+.gal-board-layer[data-only="experiment"] .gal-card:not(.k-experiment),
+.gal-board-layer[data-only="field"] .gal-card:not(.k-field),
+.gal-board-layer[data-only="design"] .gal-card:not(.k-design),
+.gal-board-layer[data-only="data"] .gal-card:not(.k-data),
+.gal-board-layer[data-only="argue"] .gal-card:not(.k-argue),
+.gal-board-layer[data-only="other"] .gal-card:not(.k-other) { opacity: 0.12; filter: grayscale(1); }
+.gal-card-media .gal-titlecard-text, .gal-s-media .gal-titlecard-text { display: none; } /* a removed talk: the title is printed under it */
+
+/* ------------------------------------------------------------------ the host city's room */
+/* Each floor's room borrows from the city that hosted that CHI: wall colour and texture, a frieze under
+   the lighting track, and the floor. Textures are small inline SVG tiles drawn in black/white at low
+   opacity over the colour tokens, so the night look reuses them; they slide past as you walk. */
+.gal-wallpaper { position: absolute; left: 0; right: 0; top: 0; height: var(--floor-top, 70%); pointer-events: none; }
+
+.museum-root .gal.city-hamburg, .museum-root .gal-sw.city-hamburg { --gal-wall: #e8c4bd; --gal-wall-shade: #dbaea5; --gal-ceiling: #e0b9b1; --gal-floor: #a9784f; }
+.museum-root.look-night .gal.city-hamburg, .museum-root.look-night .gal-sw.city-hamburg { --gal-wall: #3a2522; --gal-wall-shade: #301e1b; --gal-ceiling: #221614; --gal-floor: #3d2c1f; }
+.gal.city-hamburg .gal-wallpaper, .gal-sw.city-hamburg .gal-wallpaper { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='52'%3E %3Cg fill='%238a3b22'%3E%3Crect x='3' y='3' width='56' height='22' fill-opacity='.05'/%3E%3Crect x='63' y='3' width='56' height='22' fill-opacity='.025'/%3E %3Crect x='-27' y='29' width='56' height='22' fill-opacity='.035'/%3E%3Crect x='33' y='29' width='56' height='22' fill-opacity='.06'/%3E%3Crect x='93' y='29' width='56' height='22' fill-opacity='.035'/%3E%3C/g%3E %3Cpath d='M0 1.5H120M0 27.5H120M1.5 0V27M61.5 0V27M31.5 27V52M91.5 27V52' stroke='%23000' stroke-opacity='.09' stroke-width='3'/%3E%3C/svg%3E") 0 0 / 120px 52px; }
+.gal.city-hamburg .gal-floor-plane, .gal-sw.city-hamburg .gal-floor-plane { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='420'%3E %3Cpath d='M1 0V420M31 0V420M61 0V420M91 0V420' stroke='%23000' stroke-opacity='.42' stroke-width='2.4'/%3E %3Cpath d='M2 110H30M32 330H60M62 220H90M92 20H120' stroke='%23000' stroke-opacity='.3' stroke-width='2'/%3E %3Cpath d='M10 0V420M20 0V420M44 0V420M52 0V420M74 0V420M83 0V420M101 0V420M112 0V420' stroke='%23000' stroke-opacity='.05' stroke-width='1'/%3E%3C/svg%3E"), linear-gradient(rgba(255, 255, 255, 0.12), transparent 40%); background-size: 120px 420px, auto; }
+
+.museum-root .gal.city-honolulu, .museum-root .gal-sw.city-honolulu { --gal-wall: #cfe7dd; --gal-wall-shade: #b9dacb; --gal-ceiling: #c4e0d4; --gal-floor: #cfb184; }
+.museum-root.look-night .gal.city-honolulu, .museum-root.look-night .gal-sw.city-honolulu { --gal-wall: #1b302b; --gal-wall-shade: #152722; --gal-ceiling: #0f1c18; --gal-floor: #4b3e29; }
+.gal.city-honolulu .gal-wallpaper, .gal-sw.city-honolulu .gal-wallpaper { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='22'%3E %3Cpath d='M0 3H48M0 19H48' stroke='%235b3a20' stroke-opacity='.55' stroke-width='2'/%3E %3Cpath d='M2 6L12 16L22 6ZM26 6L36 16L46 6Z' fill='%235b3a20' fill-opacity='.45'/%3E%3C/svg%3E") 0 calc(var(--ceiling, 54px) + 6px) / 48px 22px repeat-x; }
+.gal.city-honolulu .gal-floor-plane, .gal-sw.city-honolulu .gal-floor-plane { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E %3Cg stroke='%23000' stroke-opacity='.16' stroke-width='1.4'%3E%3Cpath d='M0 5H20M0 10H20M0 15H20M20 25H40M20 30H40M20 35H40'/%3E%3Cpath d='M25 0V20M30 0V20M35 0V20M5 20V40M10 20V40M15 20V40'/%3E%3C/g%3E %3Cpath d='M0 0.5H40M0 20H40M0.5 0V40M20 0V40' stroke='%23000' stroke-opacity='.26' stroke-width='1.6'/%3E %3Crect x='0' y='0' width='20' height='20' fill='%23fff' fill-opacity='.07'/%3E%3Crect x='20' y='20' width='20' height='20' fill='%23fff' fill-opacity='.07'/%3E%3C/svg%3E"), linear-gradient(rgba(255, 255, 255, 0.12), transparent 40%); background-size: 40px 40px, auto; }
+
+.museum-root .gal.city-yokohama, .museum-root .gal-sw.city-yokohama { --gal-wall: #dbe2ef; --gal-wall-shade: #c8d1e4; --gal-ceiling: #d2d9ea; --gal-floor: #c6c28b; }
+.museum-root.look-night .gal.city-yokohama, .museum-root.look-night .gal-sw.city-yokohama { --gal-wall: #1f2638; --gal-wall-shade: #191f2e; --gal-ceiling: #121722; --gal-floor: #3b3b26; }
+.gal.city-yokohama .gal-wallpaper, .gal-sw.city-yokohama .gal-wallpaper {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24'%3E%3Ccircle cx='0' cy='12' r='22' fill='%232c4a6e' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='0' cy='12' r='16' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='0' cy='12' r='10' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='0' cy='12' r='4' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='12' r='22' fill='%232c4a6e' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='12' r='16' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='12' r='10' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='12' r='4' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='24' cy='24' r='22' fill='%232c4a6e' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='24' cy='24' r='16' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='24' cy='24' r='10' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='24' cy='24' r='4' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='0' cy='36' r='22' fill='%232c4a6e' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='0' cy='36' r='16' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='0' cy='36' r='10' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='0' cy='36' r='4' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='36' r='22' fill='%232c4a6e' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='36' r='16' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='36' r='10' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3Ccircle cx='48' cy='36' r='4' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.6'/%3E%3C/svg%3E") 0 calc(var(--ceiling, 54px) + 4px) / 48px 24px repeat-x, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='108'%3E %3Cpath d='M0 1H72M0 55H72M1 0V108' stroke='%235a4630' stroke-opacity='.11' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 72px 108px;
+}
+.gal.city-yokohama .gal-floor-plane, .gal-sw.city-yokohama .gal-floor-plane { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='270' height='180'%3E %3Cg stroke='%23000' stroke-opacity='.045' stroke-width='1'%3E%3Cpath d='M0 3H90'/%3E%3Cpath d='M0 7H90'/%3E%3Cpath d='M0 11H90'/%3E%3Cpath d='M0 15H90'/%3E%3Cpath d='M0 19H90'/%3E%3Cpath d='M0 23H90'/%3E%3Cpath d='M0 27H90'/%3E%3Cpath d='M0 31H90'/%3E%3Cpath d='M0 35H90'/%3E%3Cpath d='M0 39H90'/%3E%3Cpath d='M0 43H90'/%3E%3Cpath d='M0 47H90'/%3E%3Cpath d='M0 51H90'/%3E%3Cpath d='M0 55H90'/%3E%3Cpath d='M0 59H90'/%3E%3Cpath d='M0 63H90'/%3E%3Cpath d='M0 67H90'/%3E%3Cpath d='M0 71H90'/%3E%3Cpath d='M0 75H90'/%3E%3Cpath d='M0 79H90'/%3E%3Cpath d='M0 83H90'/%3E%3Cpath d='M0 87H90'/%3E%3Cpath d='M0 91H90'/%3E%3Cpath d='M0 95H90'/%3E%3Cpath d='M0 99H90'/%3E%3Cpath d='M0 103H90'/%3E%3Cpath d='M0 107H90'/%3E%3Cpath d='M0 111H90'/%3E%3Cpath d='M0 115H90'/%3E%3Cpath d='M0 119H90'/%3E%3Cpath d='M0 123H90'/%3E%3Cpath d='M0 127H90'/%3E%3Cpath d='M0 131H90'/%3E%3Cpath d='M0 135H90'/%3E%3Cpath d='M0 139H90'/%3E%3Cpath d='M0 143H90'/%3E%3Cpath d='M0 147H90'/%3E%3Cpath d='M0 151H90'/%3E%3Cpath d='M0 155H90'/%3E%3Cpath d='M0 159H90'/%3E%3Cpath d='M0 163H90'/%3E%3Cpath d='M0 167H90'/%3E%3Cpath d='M0 171H90'/%3E%3Cpath d='M0 175H90'/%3E%3Cpath d='M0 179H90'/%3E%3Cpath d='M93 0V180'/%3E%3Cpath d='M97 0V180'/%3E%3Cpath d='M101 0V180'/%3E%3Cpath d='M105 0V180'/%3E%3Cpath d='M109 0V180'/%3E%3Cpath d='M113 0V180'/%3E%3Cpath d='M117 0V180'/%3E%3Cpath d='M121 0V180'/%3E%3Cpath d='M125 0V180'/%3E%3Cpath d='M129 0V180'/%3E%3Cpath d='M133 0V180'/%3E%3Cpath d='M137 0V180'/%3E%3Cpath d='M141 0V180'/%3E%3Cpath d='M145 0V180'/%3E%3Cpath d='M149 0V180'/%3E%3Cpath d='M153 0V180'/%3E%3Cpath d='M157 0V180'/%3E%3Cpath d='M161 0V180'/%3E%3Cpath d='M165 0V180'/%3E%3Cpath d='M169 0V180'/%3E%3Cpath d='M173 0V180'/%3E%3Cpath d='M177 0V180'/%3E%3Cpath d='M181 0V180'/%3E%3Cpath d='M185 0V180'/%3E%3Cpath d='M189 0V180'/%3E%3Cpath d='M193 0V180'/%3E%3Cpath d='M197 0V180'/%3E%3Cpath d='M201 0V180'/%3E%3Cpath d='M205 0V180'/%3E%3Cpath d='M209 0V180'/%3E%3Cpath d='M213 0V180'/%3E%3Cpath d='M217 0V180'/%3E%3Cpath d='M221 0V180'/%3E%3Cpath d='M225 0V180'/%3E%3Cpath d='M229 0V180'/%3E%3Cpath d='M233 0V180'/%3E%3Cpath d='M237 0V180'/%3E%3Cpath d='M241 0V180'/%3E%3Cpath d='M245 0V180'/%3E%3Cpath d='M249 0V180'/%3E%3Cpath d='M253 0V180'/%3E%3Cpath d='M257 0V180'/%3E%3Cpath d='M261 0V180'/%3E%3Cpath d='M265 0V180'/%3E%3Cpath d='M269 0V180'/%3E%3C/g%3E %3Cg fill='%231f2a1c' fill-opacity='.55'%3E%3Crect x='0' y='0' width='5' height='180'/%3E%3Crect x='85' y='0' width='5' height='180'/%3E %3Crect x='90' y='0' width='180' height='5'/%3E%3Crect x='90' y='85' width='180' height='10'/%3E%3Crect x='90' y='175' width='180' height='5'/%3E%3C/g%3E %3Cpath d='M90 0V180' stroke='%23000' stroke-opacity='.25' stroke-width='1.5'/%3E%3C/svg%3E"), linear-gradient(rgba(255, 255, 255, 0.12), transparent 40%); background-size: 270px 180px, auto; }
+
+.museum-root .gal.city-barcelona, .museum-root .gal-sw.city-barcelona { --gal-wall: #f2d891; --gal-wall-shade: #e6c77a; --gal-ceiling: #ecd085; --gal-floor: #d9cfc1; }
+.museum-root.look-night .gal.city-barcelona, .museum-root.look-night .gal-sw.city-barcelona { --gal-wall: #3a2e18; --gal-wall-shade: #302613; --gal-ceiling: #21190d; --gal-floor: #2f2b27; }
+.gal.city-barcelona .gal-wallpaper, .gal-sw.city-barcelona .gal-wallpaper { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='24'%3E%3Cpolygon points='0,3 14,2 12,10 2,11' fill='%232f6db5' fill-opacity='.85'/%3E%3Cpolygon points='16,2 30,4 27,11 13,10' fill='%23f2c230' fill-opacity='.85'/%3E%3Cpolygon points='32,3 44,2 46,12 29,11' fill='%23e8e4da' fill-opacity='.85'/%3E%3Cpolygon points='48,2 60,4 58,11 47,12' fill='%234aa36c' fill-opacity='.85'/%3E%3Cpolygon points='62,3 75,2 74,10 61,11' fill='%23d9643a' fill-opacity='.85'/%3E%3Cpolygon points='77,2 90,3 88,12 76,11' fill='%232f6db5' fill-opacity='.85'/%3E%3Cpolygon points='92,3 104,2 103,11 90,12' fill='%23e8e4da' fill-opacity='.85'/%3E%3Cpolygon points='106,2 120,3 118,11 105,11' fill='%23f2c230' fill-opacity='.85'/%3E%3Cpolygon points='1,14 12,13 13,21 0,21' fill='%234aa36c' fill-opacity='.85'/%3E%3Cpolygon points='15,13 28,14 26,21 14,21' fill='%23e8e4da' fill-opacity='.85'/%3E%3Cpolygon points='30,14 41,13 43,21 29,21' fill='%232f6db5' fill-opacity='.85'/%3E%3Cpolygon points='45,13 57,14 56,21 44,21' fill='%23d9643a' fill-opacity='.85'/%3E%3Cpolygon points='59,14 71,13 72,21 58,21' fill='%23f2c230' fill-opacity='.85'/%3E%3Cpolygon points='74,13 86,14 85,21 73,21' fill='%234aa36c' fill-opacity='.85'/%3E%3Cpolygon points='88,14 100,13 101,21 87,21' fill='%23d9643a' fill-opacity='.85'/%3E%3Cpolygon points='103,13 119,14 118,21 102,21' fill='%232f6db5' fill-opacity='.85'/%3E%3C/svg%3E") 0 calc(var(--ceiling, 54px) + 4px) / 120px 24px repeat-x; }
+.museum-root.look-night .gal.city-barcelona .gal-wallpaper, .museum-root.look-night .gal-sw.city-barcelona .gal-wallpaper { opacity: 0.7; }
+.gal.city-barcelona .gal-floor-plane, .gal-sw.city-barcelona .gal-floor-plane { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E %3Cg fill='%23000' fill-opacity='.13'%3E%3Cellipse cx='32' cy='19' rx='6' ry='11'/%3E%3Cellipse cx='32' cy='45' rx='6' ry='11'/%3E%3Cellipse cx='19' cy='32' rx='11' ry='6'/%3E%3Cellipse cx='45' cy='32' rx='11' ry='6'/%3E%3C/g%3E %3Ccircle cx='32' cy='32' r='5' fill='%23000' fill-opacity='.2'/%3E %3Cg fill='%238c2f1c' fill-opacity='.14'%3E%3Ccircle cx='0' cy='0' r='11'/%3E%3Ccircle cx='64' cy='0' r='11'/%3E%3Ccircle cx='0' cy='64' r='11'/%3E%3Ccircle cx='64' cy='64' r='11'/%3E%3C/g%3E %3Cpath d='M0 .75H64M.75 0V64' stroke='%23000' stroke-opacity='.18' stroke-width='1.5'/%3E%3C/svg%3E"), linear-gradient(rgba(255, 255, 255, 0.12), transparent 40%); background-size: 64px 64px, auto; }
+
+.gal-entry-place { margin: 10px 0 0; max-width: 34ch; font-size: 12.5px; line-height: 1.45; color: var(--ink-muted); }
+
+/* The wall label under each frame: its full title, never cut. Same numbers as PLAQUE in gallery-layout.js,
+   which reserves the height (frame and label always fit on the wall). */
+.gal-plaque {
+  position: absolute; left: 0; top: calc(100% + 0.022 * var(--hang)); width: 100%;
+  padding: 0 calc(0.012 * var(--hang)); box-sizing: border-box; pointer-events: none;
+  font: 600 calc(0.034 * var(--hang))/1.3 var(--font-ui); color: var(--ink-secondary); text-align: left; overflow-wrap: anywhere;
+}
+.gal-hung.is-near .gal-plaque { color: var(--ink-primary); }
+
+/* ------------------------------------------------------------------ saving */
+/* A bookmark: on a frame's top-left corner, on a board card, in the caption, the session board's top bar and the viewer. */
+.gal-save {
+  --save: #b8452f; display: inline-grid; place-items: center; padding: 0; border: 0; cursor: pointer;
+  color: var(--ink-primary); font: inherit;
+}
+.gal-save svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.gal-save[aria-pressed="true"] svg { fill: currentColor; }
+.gal-save:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gal-save.on-wall, .gal-save.on-card {
+  position: absolute; z-index: 3; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--gal-float); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+  opacity: 0; transition: opacity 0.2s ease, transform 0.2s var(--gal-ease);
+}
+.gal-save.on-wall[aria-pressed="true"], .gal-save.on-card[aria-pressed="true"] { opacity: 1; background: var(--save); color: #fff; }
+/* On the wall: at the frame's top-left corner, shown when the frame is near, hovered or focused, or saved. */
+.gal-save.on-wall {
+  left: calc(var(--bay-pad) + var(--x) * var(--hang) - 12px); top: calc(var(--wall-top) + var(--y) * var(--hang) - 12px);
+  width: clamp(30px, calc(0.09 * var(--hang)), 40px); height: clamp(30px, calc(0.09 * var(--hang)), 40px);
+}
+.gal-save.on-wall:has(+ .gal-hung.is-near), .gal-save.on-wall:has(+ .gal-hung:hover), .gal-save.on-wall:has(+ .gal-hung:focus-visible),
+.gal-save.on-wall:hover, .gal-save.on-wall:focus-visible { opacity: 1; }
+@media (hover: none) { .gal-save.on-wall:has(+ .gal-hung.is-near) { opacity: 1; } }
+/* On a card: top-left, counter-scaled so a saved paper still shows when the board is zoomed out. */
+.gal-save.on-card {
+  top: -9px; left: -9px; box-shadow: 0 0 0 2px var(--gal-board-bg), 0 3px 8px rgba(0, 0, 0, 0.3);
+  transform: scale(clamp(1, calc(var(--inv) * 0.55), 6)); transform-origin: 30% 30%;
+}
+.gal-card:hover .gal-save.on-card, .gal-card:focus-within .gal-save.on-card { opacity: 1; }
+@media (hover: none) { .gal-board-layer:not(.is-far) .gal-save.on-card { opacity: 0.9; } }
+.gal-card:has(.gal-save[aria-pressed="true"]) { z-index: 1; }
+/* In the caption beside the near frame. */
+.gal-guide.on { display: flex; gap: 8px; align-items: stretch; }
+.gal-guide-card { flex: 1; min-width: 0; }
+.gal-save.in-guide {
+  flex: none; width: 52px; border-radius: 14px; background: var(--gal-float); box-shadow: var(--gal-card-shadow);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.gal-save.in-guide svg { width: 22px; height: 22px; }
+.gal-save.in-guide[aria-pressed="true"] { background: var(--save); color: #fff; }
+/* The session board's top bar, and the viewer. */
+.gal-top-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.gal-save.in-top {
+  display: inline-flex; gap: 6px; height: 44px; padding: 0 14px; border-radius: 999px;
+  background: var(--gal-float); box-shadow: var(--gal-card-shadow); font-size: 13px; font-weight: 600; white-space: nowrap;
+}
+.gal-save.in-top[hidden] { display: none; }
+.gal-save.in-top { min-width: 44px; justify-content: center; }
+.gal-save.in-top[aria-pressed="true"], .gal-save.in-viewer[aria-pressed="true"] { background: var(--save); color: #fff; }
+.gal-save.in-viewer { display: inline-flex; gap: 6px; padding: 0 14px; border-radius: 999px; background: var(--surface-soft); font-size: 13px; font-weight: 600; }
+.gal-save.in-viewer svg { width: 16px; height: 16px; }
+@media (max-width: 520px) { .gal-save.in-top .gal-save-text { display: none; } .gal-save.in-top { padding: 0 9px; } }
+/* A short note on what was saved and where it went. */
+.gal-toast {
+  position: absolute; z-index: 40; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px)); max-width: calc(100% - 32px);
+  transform: translate(-50%, -8px); opacity: 0; pointer-events: none; padding: 10px 16px; border-radius: 12px;
+  background: var(--gal-panel, var(--gal-float)); color: var(--ink-primary); box-shadow: var(--gal-card-shadow); font-size: 13px;
+  transition: opacity 0.25s ease, transform 0.3s var(--gal-ease);
+}
+.gal-toast.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.gal-toast a { color: var(--accent); font-weight: 600; margin-left: 4px; }
+.gal-top-board { grid-template-columns: 44px minmax(0, 1fr) max-content; }
+.gal-top-board .gal-top-title { max-width: 52vw; }
+
+/* ------------------------------------------------------------------ stream: a climb up the tower */
+/* A stream of work, bottom (first CHI) to top (latest): one band per year in its host city's wall and floor. */
+.gal.stream-mode > .gal-room, .gal.stream-mode > .gal-top-room, .gal.stream-mode > .gal-bar,
+.gal.stream-mode > .gal-search-panel, .gal.stream-mode > .gal-board { display: none; }
+.gal-stream { position: absolute; inset: 0; z-index: 12; background: var(--gal-board-bg); }
+.gal-stream-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; outline: none; }
+.gal-stream-scroll:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+.gal-top-stream { grid-template-columns: 44px minmax(0, 1fr) max-content; background: var(--gal-board-bg); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06); }
+.gal-stream-scroll { top: calc(54px + env(safe-area-inset-top, 0px)); }
+.gal-stream-title { font: 600 14px/1.2 var(--font-ui); color: var(--ink-primary); }
+.gal-stream-title::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--cat); vertical-align: 1px; }
+
+.gal-sw-cap, .gal-sw-ground { padding: 22px 20px 22px; text-align: center; font-size: 12.5px; color: var(--ink-muted); }
+.gal-sw-ground { padding: 22px 20px calc(30px + env(safe-area-inset-bottom, 0px)); background: var(--gal-board-bg); }
+.gal-sw-ground strong { color: var(--ink-primary); }
+.gal-sw-loading { padding: 40vh 20px 0; text-align: center; color: var(--ink-muted); font-size: 13px; }
+
+.gal-sw {
+  --pad: clamp(16px, 4vw, 56px); --ceiling: 0px; position: relative; isolation: isolate;
+  padding: 26px calc(var(--pad) + 52px) 0 var(--pad); background: var(--gal-wall);
+  box-shadow: inset 0 10px 18px -12px rgba(0, 0, 0, 0.25);
+}
+.gal-sw > .gal-wallpaper { z-index: -1; height: auto; bottom: 70px; }
+.gal-sw-head {
+  /* the year stays in view while you climb through its band */
+  position: sticky; top: 10px; z-index: 4; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 20px;
+  padding: 8px 16px; border-radius: 12px; background: color-mix(in srgb, var(--gal-wall) 88%, transparent);
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+}
+.gal-sw-year { margin: 0; font: 700 clamp(22px, 3.4vw, 34px)/1.1 "Playfair Display", Georgia, serif; color: var(--ink-primary); outline: none; }
+.gal-sw-year span { font-weight: 400; font-style: italic; }
+.gal-sw-n { margin: 0; font-size: 13px; color: var(--ink-primary); }
+.gal-sw-grid {
+  position: relative; list-style: none; margin: 0; padding: 4px 0 36px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 28px 24px; align-items: start;
+}
+.gal-sw.is-empty .gal-sw-head { margin-bottom: 30px; }
+/* The floor of each storey: the city's floor tiles in perspective, a step you climb past. */
+.gal-sw > .gal-floor { position: relative; top: auto; left: auto; right: auto; height: 70px; margin: 0 calc(-1 * (var(--pad) + 52px)) 0 calc(-1 * var(--pad)); }
+
+.gal-sw-item {
+  position: relative; padding: 6px; border-radius: 6px;
+  background: var(--pat, linear-gradient(transparent, transparent)), var(--cat);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), 0 2px 3px rgba(0, 0, 0, 0.16), 0 14px 24px -12px rgba(0, 0, 0, 0.4);
+}
+.gal-sw-item.has-award { z-index: 1; }
+.gal-sw-frame {
+  display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; border-radius: 2px; overflow: hidden; cursor: pointer;
+  background: var(--gal-mat); color: #23252b; text-align: left; font: inherit;
+  transition: transform 0.3s var(--gal-ease);
+}
+.gal-sw-frame:hover { transform: translateY(-2px); }
+.gal-sw-frame:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.gal-sw-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; background: #111; }
+.gal-sw-pic .gal-thumbs { inset: 0; gap: 0; }
+.gal-sw-pic .gal-play-badge { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
+.gal-sw-pic .gal-titlecard-text { display: none; }
+.gal-sw-title { display: block; padding: 9px 11px 0; font: 600 13px/1.32 var(--font-ui); overflow-wrap: anywhere; }
+.gal-sw-by { display: block; padding: 4px 11px 10px; font-size: 11.5px; line-height: 1.35; color: #5d6068; overflow-wrap: anywhere; }
+.gal-sw-title:last-child { padding-bottom: 10px; }
+.gal-sw-frame.is-plate { background: linear-gradient(135deg, color-mix(in srgb, var(--cat) 12%, var(--gal-mat)), var(--gal-mat)); }
+.gal-sw-frame.is-plate .gal-sw-title { padding-top: 16px; font: 600 15.5px/1.3 "Playfair Display", Georgia, serif; }
+.gal-sw-item .gal-award.on-card { transform: none; }
+.gal-sw-item .gal-save.on-card { transform: none; }
+.gal-sw-item:hover .gal-save.on-card, .gal-sw-item:focus-within .gal-save.on-card { opacity: 1; }
+@media (hover: none) { .gal-sw-item .gal-save.on-card { opacity: 0.92; } }
+
+/* The year rail: where you are on the climb, newest at the top. */
+.gal-stream-rail {
+  position: absolute; z-index: 6; right: 8px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 16px;
+  background: var(--gal-panel, var(--gal-float)); box-shadow: var(--gal-card-shadow);
+}
+.gal-rail-yr {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 44px; min-height: 44px; padding: 5px 4px; border: 0; border-radius: 11px;
+  background: transparent; color: var(--ink-secondary); cursor: pointer; font: inherit;
+}
+.gal-rail-yr b { font: 700 13px/1 var(--font-ui); color: var(--ink-primary); }
+.gal-rail-yr span { font: 500 10.5px/1 var(--font-mono, monospace); }
+.gal-rail-yr:hover { background: var(--surface-soft, rgba(0, 0, 0, 0.05)); }
+.gal-rail-yr.is-here { background: color-mix(in srgb, var(--cat) 22%, var(--gal-float)); color: var(--ink-primary); box-shadow: inset 0 0 0 2px var(--cat); }
+.gal-rail-yr.is-here b { color: var(--ink-primary); }
+.gal-rail-yr:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 520px) { .gal-sw { padding-right: calc(var(--pad) + 52px); } .gal-sw > .gal-floor { margin-right: calc(-1 * (var(--pad) + 52px)); } .gal-stream-rail { right: 4px; padding: 4px; } }
+:root.reduce-motion .gal-sw-frame { transition: none; }
+
+/* The staircase in the first year's room (Topics stream): from the floor up through the ceiling, to the next CHI. */
+.gal-sw.has-stairs { --stair-w: 96px; padding-left: calc(var(--pad) + var(--stair-w) + 20px); }
+.gal-sw.has-stairs > .gal-floor { margin-left: calc(-1 * (var(--pad) + var(--stair-w) + 20px)); }
+.gal-sw-stairs {
+  --tread: color-mix(in srgb, var(--gal-floor) 78%, #fff); --riser: color-mix(in srgb, var(--gal-floor) 82%, #000);
+  --stringer: color-mix(in srgb, var(--gal-floor) 55%, #000);
+  position: absolute; z-index: 1; left: var(--pad); top: 0; bottom: 70px; width: var(--stair-w);
+  /* a button centres its content: lay it out from the top so the sign starts near the ceiling */
+  display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;
+  padding: 0; border: 0; background: none; cursor: pointer; color: inherit; font: inherit;
+}
+/* the flight, seen from the front: treads with their nosing, risers in shadow, a stringer each side */
+.gal-stairs-flight {
+  position: absolute; inset: 0 10px; overflow: hidden;
+  /* each 34px step: a lit tread with a bright nosing on top, then the riser below it, shaded under the nosing */
+  background: repeating-linear-gradient(to bottom,
+    color-mix(in srgb, var(--tread) 60%, #fff) 0 2px, var(--tread) 2px 12px,
+    color-mix(in srgb, var(--riser) 70%, #000) 12px 15px, var(--riser) 15px 28px, color-mix(in srgb, var(--riser) 85%, var(--tread)) 28px 34px);
+  background-position: 0 100%;
+  box-shadow: inset 7px 0 0 var(--stringer), inset -7px 0 0 var(--stringer), 0 10px 24px -10px rgba(0, 0, 0, 0.45);
+}
+/* up-chevrons drifting up the middle of the flight */
+.gal-stairs-flight::before {
+  content: ""; position: absolute; inset: 0 22px; opacity: 0.55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='90'%3E%3Cpath d='M8 30L20 18L32 30' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center 0 / 40px 90px repeat-y;
+  animation: gal-stairs-up 2.6s linear infinite;
+}
+@keyframes gal-stairs-up { to { background-position-y: -90px; } }
+/* the opening in the ceiling the stairs climb into */
+.gal-stairs-flight::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 56px;
+  background: linear-gradient(rgba(0, 0, 0, 0.55), transparent);
+}
+/* handrails and balusters either side */
+.gal-sw-stairs::before, .gal-sw-stairs::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 8px;
+  background: repeating-linear-gradient(to top, transparent 0 24px, var(--stringer) 24px 30px);
+  border-left: 3px solid var(--stringer); border-right: 3px solid var(--stringer); box-sizing: border-box; opacity: 0.85;
+}
+.gal-sw-stairs::before { left: 0; }
+.gal-sw-stairs::after { right: 0; }
+.gal-sw-stairs:hover .gal-stairs-flight { filter: brightness(1.06); }
+.gal-sw-stairs:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+/* the sign stays in view while you are in this room */
+.gal-stairs-sign {
+  position: sticky; top: 14px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  margin: 64px 4px 0; padding: 8px 4px; border-radius: 10px; text-align: center;
+  background: var(--gal-panel, var(--gal-float)); color: var(--ink-primary); box-shadow: var(--gal-card-shadow);
+  font-size: 11px; line-height: 1.25; color: var(--ink-secondary);
+}
+.gal-stairs-sign b { font: 700 13px/1.2 var(--font-ui); color: var(--ink-primary); }
+@media (max-width: 520px) {
+  .gal-sw.has-stairs { --stair-w: 62px; padding-left: calc(var(--pad) + var(--stair-w) + 12px); }
+  .gal-sw.has-stairs > .gal-floor { margin-left: calc(-1 * (var(--pad) + var(--stair-w) + 12px)); }
+  .gal-stairs-flight { inset: 0 6px; }
+  .gal-stairs-flight::before { inset: 0 8px; }
+  .gal-stairs-sign { font-size: 10px; }
+  .gal-stairs-sign b { font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .gal-stairs-flight::before { animation: none; } }
+:root.reduce-motion .gal-stairs-flight::before { animation: none; }
+
+/* the first steps come out into the room, wider than the flight */
+.gal-stairs-foot { position: absolute; left: -8px; bottom: 0; width: calc(100% + 34px); height: 36px; pointer-events: none; }
+.gal-stairs-foot i {
+  position: absolute; left: 0; height: 12px; border-radius: 2px 2px 0 0;
+  background: linear-gradient(color-mix(in srgb, var(--tread) 60%, #fff) 0 2px, var(--tread) 2px 6px, var(--riser) 6px);
+  box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.35);
+}
+.gal-stairs-foot i:nth-child(1) { bottom: 0; width: 100%; }
+.gal-stairs-foot i:nth-child(2) { bottom: 12px; left: 4px; width: calc(100% - 14px); }
+.gal-stairs-foot i:nth-child(3) { bottom: 24px; left: 6px; width: calc(100% - 26px); }
+
+/* ------------------------------------------------------------------ screen readers and 44px targets (#207) */
+/* The bookmarks keep their small look; their touch target grows to 44px. */
+.gal-save.on-wall::after, .gal-save.on-card::after, .gal-search-clear::after { content: ""; position: absolute; inset: -7px; }
+.gal-search-clear::after { inset: -6px; }
+.gal-map-dot { position: relative; }
+h2.gal-bay-name { margin: 0; font: inherit; }
+.gal-top-title.gal-board-title, .gal-top-title.gal-stream-title { margin: 0; font-weight: 600; outline: none; }
+.gal-board-title { font-size: 12px; }
+
+/* Board: List view and zoom buttons, so nothing needs a pinch or a drag. */
+.gal-awards-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gal-zoom-btn { width: 44px; height: 44px; }
+.gal-board.is-list .gal-zoom-btn, .gal-board.is-list .gal-board-fit, .gal-board.is-list .gal-zoom-pill { display: none; }
+.gal-board-list {
+  position: absolute; inset: calc(54px + env(safe-area-inset-top, 0px)) 0 calc(84px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px max(16px, calc((100% - 760px) / 2)) 24px;
+}
+.gal-li-h { display: flex; align-items: center; gap: 8px; margin: 18px 0 8px; font: 600 15px/1.3 var(--font-ui); color: var(--ink-primary); outline: none; }
+.gal-li-n { font: 500 12px/1 var(--font-mono, monospace); color: var(--ink-secondary); }
+.gal-li-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gal-li {
+  position: relative; display: flex; align-items: stretch; gap: 4px; padding: 4px 4px 4px 10px; border-radius: 12px;
+  background: linear-gradient(var(--cat), var(--cat)) 0 0 / 5px 100% no-repeat, var(--gal-float); box-shadow: var(--gal-card-shadow);
+}
+.gal-li-open {
+  flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; gap: 3px; padding: 8px 6px; border: 0; border-radius: 9px;
+  background: none; color: var(--ink-primary); text-align: left; font: inherit; cursor: pointer;
+}
+.gal-li-open:hover { background: var(--surface-soft); }
+.gal-li-open:focus-visible { outline: 3px solid var(--accent); outline-offset: -2px; }
+.gal-li-title { font: 600 14px/1.35 var(--font-ui); overflow-wrap: anywhere; }
+.gal-li-by { font-size: 12.5px; line-height: 1.4; color: var(--ink-secondary); overflow-wrap: anywhere; }
+.gal-li-meta { font-size: 12px; color: var(--ink-secondary); }
+.gal-save.in-list { flex: none; width: 44px; min-height: 44px; border-radius: 9px; background: none; }
+.gal-save.in-list[aria-pressed="true"] { color: var(--save); }
+.gal-board[data-only="awards"] .gal-li:not(.has-award),
+.gal-board[data-only="build"] .gal-li:not(.k-build), .gal-board[data-only="experiment"] .gal-li:not(.k-experiment),
+.gal-board[data-only="field"] .gal-li:not(.k-field), .gal-board[data-only="design"] .gal-li:not(.k-design),
+.gal-board[data-only="data"] .gal-li:not(.k-data), .gal-board[data-only="argue"] .gal-li:not(.k-argue),
+.gal-board[data-only="other"] .gal-li:not(.k-other) { display: none; }
+
+/* The stream's search bar: under the title on a phone, beside it on a wide screen. */
+.gal-top-stream { height: auto; grid-template-rows: 54px auto; row-gap: 0; padding-bottom: 8px; }
+.gal-stream-search { grid-column: 1 / -1; padding: 0 2px; }
+.gal-stream-search .gal-search-box { display: flex; height: 44px; }
+.gal-stream-search .gal-search-input:placeholder-shown ~ .gal-search-clear { display: none; }
+.gal-stream-scroll { top: calc(54px + 60px + env(safe-area-inset-top, 0px)); }
+@media (min-width: 900px) {
+  .gal-top-stream { grid-template-columns: 44px minmax(0, 1fr) minmax(300px, 420px) max-content; grid-template-rows: 54px; padding-bottom: 0; }
+  .gal-stream-assistant { grid-column: 4; grid-row: 1; }
+  .gal-stream-search { grid-column: 3; grid-row: 1; }
+  .gal-stream-scroll { top: calc(54px + env(safe-area-inset-top, 0px)); }
+}
+.gal-sw-item[hidden] { display: none; }
+.gal-sw.is-filtered-empty .gal-sw-grid { display: none; }
+.gal-top-actions > * { flex: none; } /* the Key button keeps its 44px beside "Save session" on a phone */
+.gal-top-board .gal-board-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ------------------------------------------------------------------ frame profiles by host city */
+/* Shape only: the frame's colour (type of work) and pattern (contribution kind) stay as they are everywhere.
+   Hallway frames (.gal-hung) and stream frames (.gal-sw-item); the viewer and the board keep the plain frame. */
+/* Hamburg: a slim square hardwood moulding, bevelled. */
+.gal.city-hamburg .gal-hung .gal-frame, .gal-sw.city-hamburg .gal-sw-item {
+  border-radius: 0;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.28), inset -2px -2px 0 rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(0, 0, 0, 0.3),
+    0 2px 3px rgba(0, 0, 0, 0.2), 0 14px 26px -10px rgba(0, 0, 0, 0.38);
+}
+.gal.city-hamburg .gal-hung .gal-mat, .gal-sw.city-hamburg .gal-sw-frame { border-radius: 0; box-shadow: inset 0 0 0 4px var(--gal-mat), 0 0 0 1px rgba(0, 0, 0, 0.35); }
+/* Honolulu: soft rounded corners and a thin woven lauhala cord around the picture. */
+.gal.city-honolulu .gal-hung .gal-frame, .gal-sw.city-honolulu .gal-sw-item { border-radius: 16px; }
+.gal.city-honolulu .gal-hung .gal-mat, .gal-sw.city-honolulu .gal-sw-frame {
+  border-radius: 10px; border: 3px solid transparent;
+  background: linear-gradient(var(--gal-mat), var(--gal-mat)) padding-box, repeating-linear-gradient(60deg, #b8904f 0 2px, #e0c68f 2px 4px) border-box;
+}
+.gal-sw.city-honolulu .gal-sw-frame.is-plate { background: linear-gradient(135deg, color-mix(in srgb, var(--cat) 12%, var(--gal-mat)), var(--gal-mat)) padding-box, repeating-linear-gradient(60deg, #b8904f 0 2px, #e0c68f 2px 4px) border-box; }
+/* Yokohama: a flat, square frame with a wide pale mount, like a mounted print. */
+.gal.city-yokohama .gal-hung .gal-frame, .gal-sw.city-yokohama .gal-sw-item { border-radius: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14), 0 6px 14px -8px rgba(0, 0, 0, 0.3); }
+.gal.city-yokohama .gal-hung .gal-mat { border-radius: 0; background: #f6f3ea; box-shadow: none; }
+.gal.city-yokohama .gal-hung .gal-thumbs { inset: 9% 8%; }
+.gal.city-yokohama .gal-hung .gal-titlecard { inset: 6%; }
+.gal-sw.city-yokohama .gal-sw-frame { border-radius: 0; background: #f6f3ea; }
+.gal-sw.city-yokohama .gal-sw-pic { width: auto; margin: 9px 9px 0; }
+/* Barcelona: a deeper frame with trencadís tiles set in its corners. */
+.gal.city-barcelona .gal-hung .gal-frame, .gal-sw.city-barcelona .gal-sw-item { border-radius: 5px; }
+.gal.city-barcelona .gal-hung .gal-mat { inset: clamp(8px, calc(0.05 * var(--hang)), 16px); border-radius: 2px; }
+.gal-sw.city-barcelona .gal-sw-item { padding: 10px; }
+.gal.city-barcelona .gal-hung:not(.is-predicted) .gal-frame::before, .gal-sw.city-barcelona .gal-sw-item::before {
+  content: ""; position: absolute; inset: 1px; pointer-events: none; border-radius: inherit;
+  --t: 11px;
+  background:
+    conic-gradient(#2f6db5 0 25%, #f2c230 0 50%, #e8e4da 0 75%, #d9643a 0) 0 0 / var(--t) var(--t) no-repeat,
+    conic-gradient(#4aa36c 0 25%, #e8e4da 0 50%, #2f6db5 0 75%, #f2c230 0) 100% 0 / var(--t) var(--t) no-repeat,
+    conic-gradient(#d9643a 0 25%, #2f6db5 0 50%, #4aa36c 0 75%, #e8e4da 0) 0 100% / var(--t) var(--t) no-repeat,
+    conic-gradient(#f2c230 0 25%, #d9643a 0 50%, #e8e4da 0 75%, #4aa36c 0) 100% 100% / var(--t) var(--t) no-repeat;
+}
+.gal-sw.city-barcelona .gal-sw-item::before { --t: 9px; }
+/* #289: a work's authors under its title on the wall label; same size and line height (the layout reserves the lines). */
+.gal-plaque-by { display: block; font-weight: 400; color: var(--ink-muted); }
+.gal-hung.is-near .gal-plaque-by { color: var(--ink-secondary); }
+
+/* #289: Save sits at the top-right corner of every frame and card; award badges move to the top-left. */
+.gal-save.on-wall {
+  --sz: clamp(30px, calc(0.09 * var(--hang)), 40px);
+  left: calc(var(--bay-pad) + (var(--x) + var(--w, 0)) * var(--hang) - var(--sz) + 12px);
+}
+.gal-save.on-card { left: auto; right: -9px; transform-origin: 70% 30%; }
+.gal-award.on-card { right: auto; left: -9px; transform-origin: 30% 30%; }
+.gal-pins { right: auto; left: calc(-0.03 * var(--hang)); }
+/* #289: every wall's dot fits in one bar: the dots share its width (at least 24px each, the WCAG minimum, still 44px tall). */
+.gal-map { flex: 1 1 auto; gap: 0; padding: 0 6px; }
+.gal-map-dot { flex: 1 1 0; width: auto; min-width: 24px; max-width: 36px; }
+.gal-map-dot span { width: 10px; height: 10px; }
+/* Progressive board: far out, cards are bare colour tiles (no shadow, no entrance, no hover lift), cheap to draw
+   by the thousand; a tap zooms in there. (Low-resolution 4:3 thumbnails lose their black bands to object-fit: cover.) */
+.gal-card.is-lite { box-shadow: none; animation: none; cursor: zoom-in; }
+.gal-card.is-lite:hover { transform: none; filter: brightness(1.08); }
+/* #289: a card's authors, under its title, whenever the cards are drawn as cards (far out they are colour tiles). */
+.gal-card-by {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin: -4px 10px 8px; font: 400 11px/14px var(--font-ui); color: #5a5e68;
+}
+.gal-card-body.is-plate .gal-card-by { margin-top: -2px; }
+/* #289: the key's filter in the hallway: frames holding no such paper step back (the board does the same to cards). */
+.gal .gal-hung { transition: opacity 0.25s ease, filter 0.25s ease; }
+.gal[data-only="awards"] .gal-hung:not([data-aw]),
+.gal[data-only="build"] .gal-hung:not([data-ck~="build"]),
+.gal[data-only="experiment"] .gal-hung:not([data-ck~="experiment"]),
+.gal[data-only="field"] .gal-hung:not([data-ck~="field"]),
+.gal[data-only="design"] .gal-hung:not([data-ck~="design"]),
+.gal[data-only="data"] .gal-hung:not([data-ck~="data"]),
+.gal[data-only="argue"] .gal-hung:not([data-ck~="argue"]),
+.gal[data-only="other"] .gal-hung:not([data-ck~="other"]) { opacity: 0.18; filter: grayscale(1); }
+.gal-room-key { top: calc(54px + env(safe-area-inset-top, 0px)); }
+@media (max-width: 640px) { .gal-top-room.is-searching .gal-room-key-btn { display: none; } }
+/* #289: a stream's walk has the board and list views too (bottom right); its board opens over the walk. */
+.gal-stream-views { position: absolute; z-index: 6; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; }
+.gal.stream-mode.board-open > .gal-board { display: block; z-index: 13; }
+/* #289: the walk's ground line keeps clear of the board / list buttons at the bottom right. */
+/* #289: in a stream's walk the view switcher sits at the bottom centre, over the ground. Its count sits beside its name. */
+.gal-stream-views { left: 50%; right: auto; transform: translateX(-50%); }
+.gal-sw-ground { min-height: calc(84px + env(safe-area-inset-bottom, 0px)); padding-top: 18px; padding-bottom: 18px; box-sizing: border-box; }
+.gal-stream-n { font-weight: 400; color: var(--ink-muted); white-space: nowrap; }
+.gal-bar { align-items: flex-end; }
+@media (max-width: 640px) {
+  .gal-top-title.gal-stream-title { white-space: normal; line-height: 1.25; }
+  .gal-stream-title .gal-stream-n { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (min-width: 641px) { .gal-stream-n:not(:empty)::before { content: "· "; } }
+/* #289: the key lets the board show through. */
+.gal-key { background: color-mix(in srgb, var(--gal-panel) 60%, transparent); backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1); }
+/* #289: the year rail already names each year and its count, so the band's banner is for screen readers
+   only (a year with no papers still says so). */
+.gal-sw:not(.is-empty) .gal-sw-head {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; box-shadow: none;
+}
+/* #289: one view switcher (Tour · Board · List), the same icons and look in all three views; the one you are in is filled. */
+.gal-views { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--gal-float); box-shadow: var(--gal-card-shadow); pointer-events: auto; }
+.gal-views .gal-view-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px 0 11px; border: 0; border-radius: 999px; box-shadow: none;
+  background: transparent; color: var(--ink-primary); font: 600 13px/1 var(--font-ui); cursor: pointer;
+}
+.gal-views .gal-view-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gal-views .gal-view-btn[aria-pressed="true"] { background: var(--ink-primary); color: var(--gal-float); cursor: default; }
+.gal-views .gal-view-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Phones: the switcher takes its own row at the bottom centre, so the board's zoom buttons keep theirs. */
+@media (max-width: 560px) {
+  .gal-board > .gal-bar { flex-wrap: wrap; row-gap: 10px; }
+  .gal-board > .gal-bar::after { content: ""; order: 8; flex-basis: 100%; }
+  .gal-board > .gal-bar > .gal-views { order: 9; margin: 0 auto; }
+  /* Hallway, bottom up and close together: Tour · Board · List, the wall dots, then the caption card. */
+  .gal > .gal-bar { flex-direction: column; align-items: center; gap: 4px; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .gal > .gal-bar > .gal-map { order: 1; align-self: stretch; justify-content: space-between; }
+  .gal > .gal-bar > .gal-views { order: 2; }
+  .gal-guide { bottom: calc(var(--gal-bar-h, 96px) + 10px + env(safe-area-inset-bottom, 0px)); }
+}
+/* #289: the wall dots and the view switcher are half see-through, so the floor shows. */
+.gal > .gal-bar > .gal-map { background: color-mix(in srgb, var(--gal-float) 50%, transparent); box-shadow: none; }
+.gal-views::before { background: color-mix(in srgb, var(--gal-float) 50%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+/* #289: in the hallway the key button sits under the search button. */
+.gal-top-room .gal-search { position: relative; }
+.gal-top-room .gal-room-key-btn {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 4;
+  background: color-mix(in srgb, var(--gal-float) 70%, transparent); box-shadow: var(--gal-card-shadow);
+}
+.gal-room-key { top: calc(110px + env(safe-area-inset-top, 0px)); }
+.gal-guide-n { font-weight: 400; color: var(--ink-muted); white-space: nowrap; }
+/* #289: a slimmer switcher. The pill you see is 36px tall; each button keeps a 44px touch area around it. */
+.gal-views { position: relative; isolation: isolate; padding: 0 4px; background: none; box-shadow: none; }
+.gal-views::before { content: ""; position: absolute; z-index: -1; inset: 4px 0; border-radius: 999px; background: var(--gal-float); box-shadow: var(--gal-card-shadow); }
+.gal-views .gal-view-btn { height: 44px; padding: 7px 12px 7px 9px; background-clip: content-box; border-radius: 999px; font-size: 12.5px; }
+.gal-views .gal-view-btn[aria-pressed="true"] { background: transparent; position: relative; }
+.gal-views .gal-view-btn[aria-pressed="true"]::before { content: ""; position: absolute; z-index: -1; inset: 7px 3px; border-radius: 999px; background: var(--ink-primary); }
+.gal-views .gal-view-btn svg { width: 16px; height: 16px; }
+/* #289: the caption is one slim row (dot, title cut short, paper count, bookmark), 44px tall. */
+.gal-guide.on { gap: 6px; align-items: center; }
+.gal-guide-card { align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 999px; }
+.gal-guide-card .gal-dot { margin-top: 0; }
+.gal-guide-text { flex-direction: row; align-items: baseline; gap: 6px; min-width: 0; }
+.gal-guide-title { flex: 0 1 auto; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gal-guide-n { flex: none; font-size: 12px; }
+.gal-guide-sub { flex: 1 1 0; min-width: 0; }
+.gal-save.in-guide { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; flex: none; }
+.gal-save.in-guide svg { width: 18px; height: 18px; }
+/* #289: on wider screens the dots bar is only as long as its dots. */
+@media (min-width: 561px) {
+  .gal > .gal-bar > .gal-map { flex: 0 1 auto; }
+  .gal > .gal-bar > .gal-map .gal-map-dot { flex: 0 0 36px; }
+}
+
+.gal-stream.is-network { background: var(--gal-board-bg); }
+.gal-top-stream:has(.gal-stream-search[hidden]) { grid-template-columns: 44px minmax(0, 1fr) max-content; grid-template-rows: 54px; padding-bottom: 0; }
+.gal-top-stream:has(.gal-stream-search[hidden]) .gal-stream-assistant { grid-column: 3; }
+
+.gal-assistant-slot { justify-self: end; }
+.gal-assistant-slot:empty { display: none; }
+.gal .gal-assistant-slot .vabtn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--gal-panel);
+  color: var(--ink-primary);
+}
+.gal .gal-assistant-slot .vabtn[aria-pressed="true"] {
+  width: auto;
+  padding-inline: 12px;
+  background: color-mix(in srgb, var(--accent) 15%, var(--gal-panel));
+  color: var(--ink-primary);
+  font-size: .875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.gal-viewer-assistant { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: 60px; z-index: 2; }
+.gal > .va-layer, .gal-viewer > .va-layer {
+  position: absolute;
+  z-index: 16;
+  --va-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+.gal-viewer > .va-layer { --va-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.gal .va-glow { display: none; }
+.gal .va-pill { background: var(--gal-panel); color: var(--ink-primary); }
+.gal .va-caption { color: var(--ink-primary); }
+.gal-network {
+  position: absolute;
+  inset: calc(54px + env(safe-area-inset-top, 0px)) 0 calc(70px + env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+  padding: 16px 16px 96px; /* room under the wheel, so it can move up clear of the view switcher */
+  color: var(--ink-primary);
+}
+.gal-net-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; }
+.gal-net-tools label { display: grid; gap: 4px; font-size: 13px; }
+.gal-net-suggest { position: relative; display: block; width: min(100%, 22rem); }
+.gal-net-search { width: 100%; }
+.gal-net-suggest-list {
+  position: absolute; z-index: 4; top: calc(100% + 4px); left: 0; right: 0;
+  margin: 0; padding: 4px; list-style: none; max-height: 16rem; overflow: auto;
+  background: var(--gal-float); color: var(--ink-primary);
+  border: 1px solid var(--ink-muted); border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(19, 41, 75, .16);
+}
+.gal-net-suggest-list button {
+  display: block; width: 100%; min-height: 40px; padding: 8px 10px;
+  border: 0; border-radius: 8px; background: transparent; color: inherit;
+  font: inherit; text-align: left; white-space: nowrap; cursor: pointer;
+}
+.gal-net-suggest-list button:hover,
+.gal-net-suggest-list button:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.gal-net-tools input, .gal-net-tools button, .gal-net-paper {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--ink-muted);
+  border-radius: 10px;
+  background: var(--gal-float);
+  color: inherit;
+}
+.gal-net-tools .gal-net-suggest-list button {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+/* Yun 2026-12-04: the name field reads as a field (filled, search icon, no outline), and the buttons match the
+   round orange zoom buttons elsewhere in the Museum: −, +, Fit as small fabs, All names as a pill in the same orange. */
+.gal-net-tools .gal-net-suggest { display: flex; align-items: center; }
+.gal-net-tools .gal-net-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: grid; color: var(--ink-muted); pointer-events: none; }
+.gal-net-tools .gal-net-search-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.gal-net-tools input.gal-net-search {
+  padding: 8px 14px 8px 38px; border: 1px solid transparent; border-radius: 14px;
+  background: color-mix(in srgb, var(--ink-muted) 12%, var(--gal-float)); font: inherit; font-size: 16px;
+}
+.gal-net-tools input.gal-net-search:focus { outline: none; border-color: var(--gal-fab); background: var(--gal-float); }
+.gal-net-tools button.gal-net-reset {
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; align-self: end; margin-bottom: 2px;
+  background: var(--gal-fab); color: var(--gal-fab-ink); font: 600 13px/1 var(--ms-font, inherit); cursor: pointer;
+  box-shadow: 0 3px 9px color-mix(in srgb, var(--gal-fab) 25%, transparent);
+}
+.gal-net-tools .gal-net-zoom { display: flex; gap: 8px; align-items: center; min-height: 44px; align-self: end; }
+.gal-net-tools .gal-net-zoom[hidden] { display: none; }
+.gal-net-tools .gal-net-zoom .gal-fab {
+  width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: var(--gal-fab); color: var(--gal-fab-ink); box-shadow: 0 3px 9px color-mix(in srgb, var(--gal-fab) 25%, transparent);
+}
+.gal-net-tools .gal-net-zoom .gal-fab svg { width: 17px; height: 17px; }
+.gal-net-tools .gal-net-zoom .gal-fab:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+.gal-net-tools button.gal-net-reset:focus-visible, .gal-net-tools .gal-net-zoom .gal-fab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gal-net-status { margin: 12px 0; color: var(--ink-muted); font-size: 13px; }
+.gal-net-details { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 0; }
+.gal-net-paper { cursor: pointer; text-align: left; }
+.gal-net-map { position: relative; overflow: auto; }
+.gal-net-card {
+  position: absolute; z-index: 4; left: 50%; top: 42%; transform: translate(-50%, -46%);
+  width: min(22rem, calc(100% - 28px)); max-height: min(68%, 24rem); overflow: auto;
+  padding: 14px 14px 12px; border-radius: 16px;
+  background: var(--gal-float); color: var(--ink-primary);
+  border: 1px solid color-mix(in srgb, var(--ink-muted) 45%, transparent);
+  box-shadow: 0 18px 44px rgba(19, 41, 75, .2);
+}
+.gal-net-card header { display: flex; align-items: flex-start; gap: 8px; }
+.gal-net-card header p { margin: 0; font: 600 15px/1.35 var(--font-ui, system-ui, sans-serif); }
+.gal-net-card-close {
+  margin-left: auto; flex: none; width: 36px; height: 36px; border: 0; border-radius: 999px;
+  background: transparent; color: inherit; font: 500 22px/1 system-ui, sans-serif; cursor: pointer;
+}
+.gal-net-card-count, .gal-net-card-more { margin: 6px 0 0; color: var(--ink-muted); font-size: 13px; line-height: 1.4; }
+.gal-net-card ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.gal-net-card .gal-net-work {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+  min-height: 44px; padding: 8px 10px; border: 0; border-radius: 10px; cursor: pointer;
+  background: color-mix(in srgb, var(--accent, #b34200) 10%, transparent);
+  color: inherit; font: 600 14px/1.35 var(--font-ui, system-ui, sans-serif); text-align: left;
+}
+.gal-net-card .gal-net-work small { font: 400 12px/1.3 var(--font-ui, system-ui, sans-serif); color: var(--ink-muted); }
+.gal-net-card .gal-net-work:hover,
+.gal-net-card .gal-net-work:focus-visible { background: color-mix(in srgb, var(--accent, #b34200) 18%, transparent); }
+.gal-net-map svg { display: block; width: 100%; min-width: 680px; }
+/* "Drag to spin" over the wheel. Its icon is an svg too, so it opts out of the wheel's full-width svg rule above. */
+.gal-net-map .gal-net-spin-hint { position: absolute; top: 10px; left: 10px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 10px; border-radius: 10px; background: transparent; color: var(--ink-muted); font: 600 13px/1.25 var(--font-ui, system-ui, sans-serif); pointer-events: none; }
+.gal-net-map p.gal-net-spin-hint svg { width: 24px; min-width: 0; margin: 0; flex: none; animation: none; }
+.gal-net-map .gal-net-spin-hint small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-muted); }
+.gal-net-map g { cursor: pointer; }
+.gal-net-map rect { fill: var(--gal-float); stroke: var(--ink-muted); }
+.gal-net-map text { fill: var(--ink-primary); font: 600 12.5px/1.35 var(--font-ui, system-ui, sans-serif); }
+.gal-net-line { stroke: var(--ink-muted); stroke-opacity: .45; }
+.gal-net-hit { stroke: transparent; stroke-width: 16; }
+.gal-net-map g:is(:hover, :focus-visible, [aria-pressed="true"]) .gal-net-line { stroke: var(--accent); stroke-width: 3; stroke-opacity: 1; }
+.gal-net-map g:is(:hover, :focus-visible) rect { stroke: var(--accent); stroke-width: 2; }
+@media (max-width: 380px) {
+  .gal-stream .gal-view-btn, .gal.stream-mode .gal-board .gal-view-btn { padding-inline: 7px; }
+}
+.gal-net-map.is-focused .gal-net-line { stroke-opacity: .8; stroke-width: 1.5; }
+.gal-net-map .is-center rect { stroke: var(--accent); stroke-width: 2; }
+.gal-net-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 145px), 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 2px;
+}
+.gal-net-people button {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--ink-muted);
+  border-radius: 10px;
+  background: var(--gal-float);
+  color: inherit;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gal-net-map.is-focused svg { animation: gal-net-expand 220ms var(--gal-ease) both; }
+  @keyframes gal-net-expand {
+    from { opacity: 0; transform: scale(.9); }
+  }
+}
+.gal-net-people button { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+.gal-net-people button span { color: var(--accent); }
+.gal-views .gal-net-btn .gal-net-icon { display: block; flex: 0 0 18px; width: 18px; height: 18px; }
+.gal-net-people button { border-left: 4px solid var(--institution); }
+/* Star an author (Yun 2026-12-04): a star beside each card, and a Star pill for the wheel's centre. */
+.gal-net-people li { display: flex; align-items: stretch; gap: 4px; }
+.gal-net-people li > button[data-person] { flex: 1; min-width: 0; }
+.gal-net-people button.gal-net-star { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; display: grid; place-items: center; color: var(--ink-muted); }
+.gal-net-star svg, .gal-net-star-center svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.gal-net-star[aria-pressed="true"], .gal-net-star-center[aria-pressed="true"] { color: var(--gal-fab); }
+.gal-net-star[aria-pressed="true"] svg, .gal-net-star-center[aria-pressed="true"] svg { fill: currentColor; }
+.gal-net-tools button.gal-net-star-center { display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border: 1.5px solid var(--gal-fab); border-radius: 50%; align-self: end; margin-bottom: 2px; background: var(--gal-float); color: var(--gal-fab); cursor: pointer; }
+.gal-net-tools button.gal-net-star-center[hidden] { display: none; }
+.gal-net-tools button.gal-net-star-center svg { width: 18px; height: 18px; }
+.gal-net-star:focus-visible, .gal-net-tools button.gal-net-star-center:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gal-net-saved { margin: 0; min-height: 0; color: var(--ink-primary); font-size: 13px; }
+.gal-net-saved:empty { display: none; }
+.gal-net-saved a { color: var(--accent); font-weight: 600; }
+.gal-net-people .gal-net-person-label { color: var(--ink-primary); min-width: 0; font: 600 14px/1.35 var(--font-ui, system-ui, sans-serif); overflow-wrap: anywhere; }
+.gal-net-person-label small { display: block; margin-top: 4px; font: 400 11.5px/1.4 var(--font-ui, system-ui, sans-serif); color: var(--ink-secondary); }
+.gal-net-map g[data-person] rect { stroke: var(--institution); stroke-width: 2; }
+.gal-net-map .is-center rect { stroke-width: 4; }
+.gal-net-geography { pointer-events: none; }
+.gal-net-geography .gal-net-water { fill: color-mix(in srgb, #8ebad0 14%, var(--gal-board-bg)); stroke: none; }
+.gal-net-state { fill: var(--gal-board-bg); stroke: var(--ink-muted); stroke-opacity: .25; stroke-width: .8; }
+.gal-net-lake { fill: color-mix(in srgb, #8ebad0 22%, var(--gal-board-bg)); stroke: none; }
+.gal-net-location { fill: none; stroke: var(--ink-muted); stroke-opacity: .3; stroke-dasharray: 2 4; }
+.gal-net-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 0; }
+.gal-net-legend span { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.gal-net-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--institution); }
+.gal-net-map-note { font-size: 12px; line-height: 1.5; color: var(--ink-muted); }
+.gal-net-map-note a { color: inherit; }
+.gal-net-map text.gal-net-org { font-size: 10px; font-weight: 400; fill: var(--ink-muted); }
+.gal-net-map.is-focused svg { width: min(100%, 760px); min-width: 0; max-height: none; margin-inline: auto; }
+.gal-net-wheel { cursor: grab; touch-action: none; user-select: none; }
+.gal-net-wheel.is-spinning { cursor: grabbing; }
+.gal-net-wheel .is-center { cursor: ns-resize; }
+.gal-net-wheel.is-moving, .gal-net-wheel.is-moving .is-center { cursor: grabbing; }
+.gal-net-disc { fill: color-mix(in srgb, var(--accent, #b34200) 7%, var(--gal-board-bg)); }
+.gal-net-ring { fill: none; stroke: var(--ink-muted); stroke-opacity: .35; stroke-dasharray: 2 6; }
+.gal-net-spoke { stroke: var(--institution, var(--ink-muted)); stroke-opacity: .7; stroke-width: 1.35; stroke-linecap: round; }
+.gal-net-spoke-hit { stroke: transparent; stroke-width: 16; }
+.gal-net-dot { fill: var(--institution, var(--accent, #b34200)); }
+.gal-net-map text.gal-net-name { fill: var(--ink-primary); font: 600 13px/1 var(--font-ui, system-ui, sans-serif); }
+.gal-net-hub { fill: var(--accent, #b34200); }
+.gal-net-map text.gal-net-hub-name { fill: #fff; font: 600 15px/1 var(--font-ui, system-ui, sans-serif); }
+.gal-net-wheel g[data-edge]:is(:hover, :focus-visible, [aria-pressed="true"]) .gal-net-spoke { stroke: var(--accent, #b34200); stroke-opacity: 1; stroke-width: 2.4; }
+.gal-net-wheel g[data-person]:is(:hover, :focus-visible) .gal-net-name { fill: var(--accent, #b34200); }
+.gal-net-wheel g.is-center:is(:hover, :focus-visible) .gal-net-hub { filter: brightness(1.08); }
+/* The centre is a circle: no square focus box. A tap focuses it (so arrow keys keep working) without a ring; the
+   keyboard gets a ring that follows the circle. */
+.gal-net-wheel g.is-center:focus { outline: none; }
+.gal-net-wheel g.is-center:focus-visible .gal-net-hub { stroke: var(--ink, #1f2328); stroke-width: 3; }
+
+/* Keep the four view choices visible; the old board colour/count pill is redundant. */
+.gal-board > .gal-bar > .gal-board-who { display: none; }
+.gal-board > .gal-bar { justify-content: center; gap: 6px; flex-wrap: wrap; }
+.gal-board > .gal-bar .gal-awards-btn { margin-left: 0; }
+.gal-board > .gal-bar > .gal-fab { width: 36px; height: 36px; box-shadow: 0 3px 9px color-mix(in srgb, var(--gal-fab) 25%, transparent); }
+.gal-board > .gal-bar > .gal-fab svg { width: 17px; height: 17px; }
+/* 44px tap targets around the smaller discs (WCAG 2.5.8): an invisible ring extends each button past its drawn edge. */
+.gal-board > .gal-bar > .gal-fab, .gal-net-tools .gal-net-zoom .gal-fab, .gal-net-tools button.gal-net-star-center { position: relative; }
+.gal-board > .gal-bar > .gal-fab::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; }
+.gal-net-tools .gal-net-zoom .gal-fab::after, .gal-net-tools button.gal-net-star-center::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; }
+.gal-board > .gal-bar > .gal-views { flex-shrink: 0; max-width: 100%; }
+@media (max-width: 640px) {
+  .gal-board > .gal-bar::after { content: ''; order: 8; flex-basis: 100%; }
+  .gal-board > .gal-bar > .gal-views { order: 9; margin: 0 auto; }
+  .gal-board > .gal-bar { row-gap: 4px; left: 8px; right: 8px; }
+  .gal-board > .gal-bar .gal-view-btn { padding-left: 7px; padding-right: 8px; gap: 4px; font-size: 12px; }
+}

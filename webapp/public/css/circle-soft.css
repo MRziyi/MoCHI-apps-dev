@@ -1,0 +1,728 @@
+/* Circles in MoCHI Soft Material (a softened Material 3; UI based on Material Design 3, Apache 2.0).
+   Everything here is scoped to the Circles view (.circle-view) or to an element that opts in with .ms-scope:
+   no :root variables, nothing for the top bar, the tab bar, #cmdbar or another module.
+   Tokens are the design system's, renamed --ms-*; component classes are its bundle, prefixed with the scope.
+   Fonts are self-hosted (fonts/LICENSE-Roboto-MaterialSymbols.txt). The icon font is a subset: see the plan's list. */
+
+/* ── Tokens. Light by default; dark wherever the app is dark (app.css: :root is dark unless data-theme says light). ── */
+.circle-view, .ms-scope, body:has(.circle-view) #toast {
+  --ms-surface: #ffffff; --ms-surface-sunk: #fbf8f5; --ms-surface-muted: #f7f3ef; --ms-chip: #f5f0eb;
+  --ms-ink: #1f2a44; --ms-ink-muted: #5c6375; --ms-ink-tab: #666c7d; --ms-ink-faint: #aba9ae;
+  --ms-line: #f1ece7; --ms-line-strong: #e5ddd5;
+  --ms-primary: #b05e34; --ms-on-primary: #ffffff; --ms-primary-soft: #fcede3; --ms-on-primary-soft: #7a3d1d; --ms-primary-line: #f2d5c2;
+  --ms-rose: #b0466a; --ms-rose-ink: #8a3a55; --ms-paper: #4d6a96; --ms-paper-soft: #ecf0f6; --ms-paper-ink: #34507a;
+  --ms-highlight: #ffe08a; --ms-danger: #b3261e;
+  --ms-inverse-surface: #1f2a44; --ms-inverse-ink: #f6f3ef; --ms-inverse-accent: #f5b98f;
+  --ms-scrim: rgba(31, 42, 68, 0.24);
+  --ms-shadow-hairline: 0 0 0 1px #eee8e2; --ms-shadow-pop: 0 6px 18px rgba(31, 42, 68, 0.06);
+  --ms-shadow-sheet: 0 -4px 20px rgba(31, 42, 68, 0.08); --ms-shadow-fab: 0 4px 14px rgba(176, 94, 52, 0.28);
+  --ms-seat-off: #dcc9bb; /* an empty seat dot: a shape that has to be seen, so 3:1 is not needed but faint is too faint */
+
+  --ms-space-1: 4px; --ms-space-2: 8px; --ms-space-3: 12px; --ms-space-4: 16px; --ms-space-5: 20px; --ms-space-6: 24px; --ms-space-8: 32px;
+  --ms-indent-feed: 42px;
+  --ms-radius-xs: 6px; --ms-radius-sm: 10px; --ms-radius-md: 14px; --ms-radius-lg: 16px; --ms-radius-xl: 20px; --ms-radius-full: 999px;
+  --ms-size-icon: 20px; --ms-size-icon-meta: 15px; --ms-size-avatar: 32px; --ms-size-avatar-lg: 40px;
+  --ms-size-button: 36px; --ms-size-button-sm: 28px; --ms-size-icon-button: 36px; --ms-size-hit: 44px;
+  --ms-font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ms-font-icon: system-ui;
+}
+:root[data-theme="dark"] .circle-view, :root[data-theme="dark"] .ms-scope, :root[data-theme="dark"] body:has(.circle-view) #toast,
+:root[data-theme="system"] .circle-view, :root[data-theme="system"] .ms-scope, :root[data-theme="system"] body:has(.circle-view) #toast,
+:root:not([data-theme]) .circle-view, :root:not([data-theme]) .ms-scope, :root:not([data-theme]) body:has(.circle-view) #toast {
+  --ms-surface: var(--app-surface); --ms-surface-sunk: var(--app-panel); --ms-surface-muted: var(--app-panel-2); --ms-chip: var(--app-panel-2);
+  --ms-ink: #eeeae6; --ms-ink-muted: #b3b0b4; --ms-ink-tab: #a6a4ab; --ms-ink-faint: #6c6f7a;
+  --ms-line: #282b36; --ms-line-strong: #363a47;
+  --ms-primary: #f0a57a; --ms-on-primary: #3a1a08; --ms-primary-soft: #3a2a22; --ms-on-primary-soft: #f6d3be; --ms-primary-line: #5a4032;
+  --ms-rose: #e496ae; --ms-rose-ink: #edb3c4; --ms-paper: #9db2d6; --ms-paper-soft: #222a3a; --ms-paper-ink: #c3d0e6;
+  --ms-highlight: #6e5a1a; --ms-danger: #f2b8b5;
+  --ms-inverse-surface: #eeeae6; --ms-inverse-ink: #1f2a44; --ms-inverse-accent: #a3542c;
+  --ms-scrim: rgba(0, 0, 0, 0.5);
+  --ms-shadow-hairline: 0 0 0 1px #282b36; --ms-shadow-pop: 0 6px 18px rgba(0, 0, 0, 0.4);
+  --ms-shadow-sheet: 0 -4px 20px rgba(0, 0, 0, 0.5); --ms-shadow-fab: 0 4px 14px rgba(0, 0, 0, 0.5);
+  --ms-seat-off: #5a4032;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] .circle-view, :root[data-theme="system"] .ms-scope, :root[data-theme="system"] body:has(.circle-view) #toast {
+    --ms-surface: #ffffff; --ms-surface-sunk: #fbf8f5; --ms-surface-muted: #f7f3ef; --ms-chip: #f5f0eb;
+    --ms-ink: #1f2a44; --ms-ink-muted: #5c6375; --ms-ink-tab: #666c7d; --ms-ink-faint: #aba9ae;
+    --ms-line: #f1ece7; --ms-line-strong: #e5ddd5;
+    --ms-primary: #b05e34; --ms-on-primary: #ffffff; --ms-primary-soft: #fcede3; --ms-on-primary-soft: #7a3d1d; --ms-primary-line: #f2d5c2;
+    --ms-rose: #b0466a; --ms-rose-ink: #8a3a55; --ms-paper: #4d6a96; --ms-paper-soft: #ecf0f6; --ms-paper-ink: #34507a;
+    --ms-highlight: #ffe08a; --ms-danger: #b3261e;
+    --ms-inverse-surface: #1f2a44; --ms-inverse-ink: #f6f3ef; --ms-inverse-accent: #f5b98f;
+    --ms-scrim: rgba(31, 42, 68, 0.24);
+    --ms-shadow-hairline: 0 0 0 1px #eee8e2; --ms-shadow-pop: 0 6px 18px rgba(31, 42, 68, 0.06);
+    --ms-shadow-sheet: 0 -4px 20px rgba(31, 42, 68, 0.08); --ms-shadow-fab: 0 4px 14px rgba(176, 94, 52, 0.28);
+    --ms-seat-off: #dcc9bb;
+  }
+}
+/* The app's high-contrast setting: hairlines and secondary text step up to the next ink. */
+:root.high-contrast .circle-view, :root.high-contrast .ms-scope, :root.high-contrast body:has(.circle-view) #toast {
+  --ms-line: var(--ms-ink-tab); --ms-line-strong: var(--ms-ink); --ms-ink-muted: var(--ms-ink); --ms-seat-off: var(--ms-ink-tab);
+}
+
+/* ── Scope base. Sizes are in rem (1rem = 16px) so the app's Large text setting still scales them. ── */
+.ms-scope { font-family: var(--ms-font-sans); color: var(--ms-ink); -webkit-font-smoothing: antialiased; }
+
+/* ── Components (components/bundle.css, scoped) ── */
+:is(.circle-view, .ms-scope) .ms-icon { font-family: var(--ms-font-icon); font-weight: normal; font-style: normal; font-size: var(--ms-size-icon); line-height: 1; width: 1em; height: 1em; overflow: hidden; display: inline-block; white-space: nowrap; text-transform: none; letter-spacing: normal; font-feature-settings: "liga"; font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 20; flex: none; -webkit-user-select: none; user-select: none; }
+:is(.circle-view, .ms-scope) .ms-icon.is-filled { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20; }
+:is(.circle-view, .ms-scope) .ms-row { display: flex; align-items: center; gap: var(--ms-space-2); flex-wrap: wrap; padding: var(--ms-space-4); }
+/* Button */
+:is(.circle-view, .ms-scope) .ms-btn { min-height: var(--ms-size-button); padding: 0 var(--ms-space-4); border-radius: var(--ms-radius-full); border: 0; font: inherit; font-size: .8125rem; line-height: 1.25rem; font-weight: 500; letter-spacing: .1px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; cursor: pointer; text-decoration: none; }
+:is(.circle-view, .ms-scope) .ms-btn .ms-icon { font-size: 17px; }
+:is(.circle-view, .ms-scope) .ms-btn--filled { background: var(--ms-primary); color: var(--ms-on-primary); }
+:is(.circle-view, .ms-scope) .ms-btn--tonal { background: var(--ms-primary-soft); color: var(--ms-on-primary-soft); }
+:is(.circle-view, .ms-scope) .ms-btn--ghost { background: var(--ms-surface); color: var(--ms-ink); box-shadow: inset 0 0 0 1px var(--ms-line-strong); }
+:is(.circle-view, .ms-scope) .ms-btn--text { background: transparent; color: var(--ms-primary); padding: 0 10px; }
+:is(.circle-view, .ms-scope) .ms-btn--sm { min-height: var(--ms-size-button-sm); padding: 0 12px; font-size: .75rem; }
+:is(.circle-view, .ms-scope) .ms-btn--danger { color: var(--ms-danger); }
+:is(.circle-view, .ms-scope) .ms-btn[disabled] { background: var(--ms-chip); color: var(--ms-ink-muted); box-shadow: none; cursor: default; }
+:is(.circle-view, .ms-scope) :is(.ms-btn, .ms-chip, .ms-iconbtn, .ms-tab, .ms-fab, .ms-open, .ms-switch):focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+:is(.circle-view, .ms-scope) .ms-iconbtn { width: var(--ms-size-icon-button); height: var(--ms-size-icon-button); border: 0; border-radius: var(--ms-radius-full); background: transparent; color: var(--ms-ink-muted); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; flex: none; }
+:is(.circle-view, .ms-scope) .ms-iconbtn[aria-pressed="true"] { color: var(--ms-primary); }
+:is(.circle-view, .ms-scope) .ms-iconbtn--tonal { background: var(--ms-primary-soft); color: var(--ms-on-primary-soft); }
+@media (hover: hover) {
+  :is(.circle-view, .ms-scope) .ms-btn:not([disabled]):hover { filter: brightness(.96); }
+  :is(.circle-view, .ms-scope) .ms-iconbtn:hover { background: var(--ms-chip); }
+}
+/* A control that looks 28–36 px but takes taps on 44 × 44 px. */
+:is(.circle-view, .ms-scope) .ms-hit { position: relative; }
+:is(.circle-view, .ms-scope) .ms-hit::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--ms-size-hit)); height: max(100%, var(--ms-size-hit)); transform: translate(-50%, -50%); }
+/* Chip */
+:is(.circle-view, .ms-scope) .ms-chip { min-height: 32px; padding: 0 12px; border-radius: var(--ms-radius-full); border: 0; background: var(--ms-chip); color: var(--ms-ink); font: inherit; font-size: .8125rem; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; flex: none; }
+:is(.circle-view, .ms-scope) .ms-chip .ms-icon { font-size: 15px; }
+:is(.circle-view, .ms-scope) .ms-chip.is-selected { background: var(--ms-primary-soft); color: var(--ms-on-primary-soft); font-weight: 500; box-shadow: inset 0 0 0 1px var(--ms-primary-line); }
+/* Tabs */
+:is(.circle-view, .ms-scope) .ms-tabs { display: flex; gap: var(--ms-space-5); border-bottom: 1px solid var(--ms-line); padding: 0 var(--ms-space-4); }
+:is(.circle-view, .ms-scope) .ms-tab { position: relative; min-height: 40px; border: 0; background: transparent; padding: 0; font: inherit; font-size: .9375rem; color: var(--ms-ink-tab); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+:is(.circle-view, .ms-scope) .ms-tab .ms-icon { font-size: 16px; }
+:is(.circle-view, .ms-scope) .ms-tab.is-selected { color: var(--ms-ink); font-weight: 700; }
+:is(.circle-view, .ms-scope) .ms-tab.is-selected::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 18px; height: 2px; border-radius: 1px; background: var(--ms-primary); transform: translateX(-50%); }
+/* Meta: icon + one or two words */
+:is(.circle-view, .ms-scope) .ms-meta { display: inline-flex; align-items: center; gap: 3px; font-size: .75rem; line-height: 1.125rem; color: var(--ms-ink-muted); white-space: nowrap; }
+:is(.circle-view, .ms-scope) .ms-meta .ms-icon { font-size: var(--ms-size-icon-meta); }
+:is(.circle-view, .ms-scope) .ms-meta--onsite { color: var(--ms-rose-ink); }
+:is(.circle-view, .ms-scope) .ms-meta--wrap { white-space: normal; overflow-wrap: anywhere; align-items: flex-start; min-width: 0; }
+:is(.circle-view, .ms-scope) .ms-meta--wrap .ms-icon { margin-top: 1.5px; }
+:is(.circle-view, .ms-scope) .ms-meta--type { color: var(--ms-on-primary-soft); font-weight: 500; }
+:is(.circle-view, .ms-scope) .ms-metas { display: flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; }
+:is(.circle-view, .ms-scope) .ms-live { width: 7px; height: 7px; border-radius: 50%; background: var(--ms-rose); flex: none; animation: ms-pulse 1.6s infinite; }
+@keyframes ms-pulse { 0% { box-shadow: 0 0 0 0 rgba(176, 70, 106, .35); } 70% { box-shadow: 0 0 0 6px rgba(176, 70, 106, 0); } 100% { box-shadow: 0 0 0 0 rgba(176, 70, 106, 0); } }
+/* Avatar */
+:is(.circle-view, .ms-scope) .ms-avatar { position: relative; width: var(--ms-size-avatar); height: var(--ms-size-avatar); border-radius: 50%; background: var(--ms-primary-soft); color: var(--ms-on-primary-soft); display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 500; flex: none; }
+:is(.circle-view, .ms-scope) .ms-avatar--lg { width: var(--ms-size-avatar-lg); height: var(--ms-size-avatar-lg); font-size: .875rem; }
+:is(.circle-view, .ms-scope) .ms-avatar--onsite { box-shadow: 0 0 0 2px var(--ms-surface), 0 0 0 3.5px var(--ms-rose); }
+:is(.circle-view, .ms-scope) .ms-avatar--me { background: var(--ms-primary); color: var(--ms-on-primary); }
+:is(.circle-view, .ms-scope) .ms-avatar--type .ms-icon { font-size: 18px; }
+:is(.circle-view, .ms-scope) .ms-avatar__badge { position: absolute; right: -4px; bottom: -3px; width: 17px; height: 17px; border-radius: 50%; background: var(--ms-primary); color: var(--ms-on-primary); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--ms-surface); }
+:is(.circle-view, .ms-scope) .ms-avatar__badge .ms-icon { font-size: 11px; }
+:is(.circle-view, .ms-scope) .ms-avatars { display: flex; }
+:is(.circle-view, .ms-scope) .ms-avatars > * { margin-left: -8px; box-shadow: 0 0 0 2px var(--ms-surface); }
+:is(.circle-view, .ms-scope) .ms-avatars > *:first-child { margin-left: 0; }
+/* Sigil, highlight */
+:is(.circle-view, .ms-scope) .ms-sigil { display: inline-flex; align-items: center; gap: 2px; height: 22px; padding: 0 6px; border-radius: var(--ms-radius-xs); background: var(--ms-chip); color: var(--ms-on-primary-soft); }
+:is(.circle-view, .ms-scope) .ms-sigil .ms-icon { font-size: 15px; }
+:is(.circle-view, .ms-scope) .ms-mark { background: linear-gradient(transparent 60%, var(--ms-highlight) 60%, var(--ms-highlight) 94%, transparent 94%); padding: 0 1px; }
+/* Feed item: header · body · actions */
+:is(.circle-view, .ms-scope) .ms-item { padding: 14px var(--ms-space-4) 4px; border-bottom: 1px solid var(--ms-line); }
+:is(.circle-view, .ms-scope) .ms-item__head { display: flex; align-items: center; gap: 10px; }
+:is(.circle-view, .ms-scope) .ms-item__who { flex: 1; min-width: 0; }
+:is(.circle-view, .ms-scope) .ms-item__name { font-size: .875rem; line-height: 1.25rem; font-weight: 500; }
+:is(.circle-view, .ms-scope) .ms-item__body { padding-left: var(--ms-indent-feed); margin-top: 8px; }
+:is(.circle-view, .ms-scope) .ms-item__title { font-family: inherit; font-size: .9375rem; line-height: 1.375rem; font-weight: 500; margin: 0; overflow-wrap: anywhere; }
+:is(.circle-view, .ms-scope) .ms-item__text { font-size: .875rem; line-height: 1.375rem; margin: 4px 0 0; }
+:is(.circle-view, .ms-scope) .ms-item__actions { display: flex; align-items: center; margin: 4px 0 0 -10px; }
+:is(.circle-view, .ms-scope) .ms-item__count { font-size: .75rem; color: var(--ms-ink-muted); margin: 0 6px 0 -4px; }
+:is(.circle-view, .ms-scope) .ms-why { display: flex; align-items: center; gap: 3px; margin: 0 0 6px var(--ms-indent-feed); font-size: .75rem; line-height: 1.125rem; color: var(--ms-on-primary-soft); }
+:is(.circle-view, .ms-scope) .ms-why .ms-icon { font-size: 15px; }
+/* Switch */
+:is(.circle-view, .ms-scope) .ms-switch { width: 44px; height: 26px; border-radius: 13px; border: 0; background: var(--ms-line-strong); position: relative; padding: 0; cursor: pointer; flex: none; }
+:is(.circle-view, .ms-scope) .ms-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); transition: left 200ms cubic-bezier(0.2, 0, 0, 1); }
+:is(.circle-view, .ms-scope) .ms-switch[aria-pressed="true"] { background: var(--ms-primary); }
+:is(.circle-view, .ms-scope) .ms-switch[aria-pressed="true"]::after { left: 21px; }
+/* Strip */
+:is(.circle-view, .ms-scope) .ms-strip { border-radius: var(--ms-radius-md); background: var(--ms-surface-sunk); display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+/* Snackbar */
+:is(.circle-view, .ms-scope) .ms-snack { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 2px 4px 2px 16px; border-radius: var(--ms-radius-lg); background: var(--ms-surface); color: var(--ms-ink); border: 0; font-size: .8125rem; line-height: 1.25rem; box-shadow: var(--ms-shadow-hairline), var(--ms-shadow-pop); }
+:is(.circle-view, .ms-scope) .ms-snack .ms-icon { color: var(--ms-primary); font-size: 18px; }
+:is(.circle-view, .ms-scope) .ms-snack__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+:is(.circle-view, .ms-scope) .ms-snack .ms-btn--text { color: var(--ms-primary); flex: none; }
+:is(.circle-view, .ms-scope) .ms-snack .ms-btn--text:focus-visible { outline-color: var(--ms-primary); }
+/* Type roles */
+:is(.circle-view, .ms-scope) .ms-page-title { font-family: var(--ms-font-sans); font-size: 1.375rem; line-height: 1.875rem; font-weight: 500; letter-spacing: .1px; margin: 0; overflow-wrap: anywhere; }
+:is(.circle-view, .ms-scope) .ms-section-title { font-family: var(--ms-font-sans); font-size: 1.0625rem; line-height: 1.625rem; font-weight: 500; margin: 0; }
+/* FAB */
+:is(.circle-view, .ms-scope) .ms-fab { width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--ms-primary); color: var(--ms-on-primary); box-shadow: var(--ms-shadow-fab); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; flex: none; }
+:is(.circle-view, .ms-scope) .ms-fab .ms-icon { font-size: 24px; }
+
+/* ── Circles page layout ──
+   The People strip (#circle-people) keeps the app's own look. Under it the list sits on a Soft Material surface that
+   runs to the screen edges and down behind the floating tab bar (main's side and bottom padding are taken back). */
+.circle-view { flex: 1 0 auto; display: flex; flex-direction: column; }
+.circle-view .circle-surface {
+  flex: 1 0 auto; display: flex; flex-direction: column;
+  margin: 0 -14px calc(-1 * var(--tabbar-space)); padding: 14px 0 var(--tabbar-space);
+  background: var(--ms-surface); border-radius: var(--ms-radius-xl) var(--ms-radius-xl) 0 0;
+}
+.circle-view #circle-circles { flex: 1 0 auto; display: flex; flex-direction: column; min-width: 0; }
+.circle-view #circle-circles > * { min-width: 0; }
+/* Room under the last row, so the post button never sits on its controls at the end of the list. */
+.circle-view #circle-circles::after { content: ""; order: 1; flex: 1 0 80px; }
+.circle-view #circle-circles > :is(.ms-page-title, .ms-empty, .ms-signin, .ms-typeline, .ms-detail, .cm-placing, .cm-floors, .cm-map) { margin-left: var(--ms-space-4); margin-right: var(--ms-space-4); }
+/* Choosing the meeting point on the floor plan (it takes the pane while the post sheet steps aside) keeps the app's own look. */
+.circle-view :is(.cm-placing, .cm-floors) { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--text); }
+.circle-view #circle-circles > .cm-placing { margin-top: var(--ms-space-3); }
+
+.circle-view #circle-status { margin: 0 var(--ms-space-4) var(--ms-space-3); font-size: .8125rem; line-height: 1.3125rem; color: var(--ms-ink-muted); display: grid; gap: var(--ms-space-2); }
+.circle-view #circle-status:empty { display: none; }
+.circle-view .ms-moved { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 10px 12px; border-radius: var(--ms-radius-md); background: var(--ms-surface-sunk); color: var(--ms-ink); overflow-wrap: anywhere; }
+.circle-view .ms-moved > span { flex: 1 1 12rem; min-width: 0; }
+
+/* Filter chips: one row that scrolls sideways inside itself (the page never does). 6px above and below for the hit area. */
+.circle-view .ms-chips { display: flex; gap: var(--ms-space-2); overflow-x: auto; padding: 6px var(--ms-space-4); margin-top: 6px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.circle-view .ms-chips::-webkit-scrollbar { display: none; }
+.circle-view .ms-typeline { margin-top: 0; margin-bottom: 0; }
+.circle-view .ms-typeline .ms-btn { padding-left: 0; }
+
+.circle-view .ms-day { margin-top: var(--ms-space-4); }
+.circle-view .ms-day__h { margin: 0; padding: 0 var(--ms-space-4) 2px; font-family: inherit; font-size: .8125rem; line-height: 1.25rem; font-weight: 500; color: var(--ms-ink-muted); }
+.circle-view .ms-item__head .ms-btn { flex: none; }
+.circle-view .ms-item__name { display: flex; gap: 8px; align-items: baseline; }
+/* The title opens the circle. It is the whole line (and the tags under it), so the tap area is wide and 44 px tall. */
+.circle-view .ms-open { display: block; position: relative; width: 100%; min-height: 0; padding: 0; text-align: left; font: inherit; color: var(--ms-ink); text-decoration: none; overflow-wrap: anywhere; cursor: pointer; }
+.circle-view .ms-open::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: max(100%, var(--ms-size-hit)); }
+.circle-view .ms-tags { margin-top: 4px; gap: 2px 12px; }
+.circle-view .ms-item__actions { margin-left: 0; margin-right: -8px; min-height: var(--ms-size-icon-button); }
+.circle-view .ms-grow { flex: 1; }
+.circle-view .ms-seats { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; min-width: 0; font-size: .75rem; line-height: 1.125rem; color: var(--ms-ink-muted); }
+.circle-view .ms-dots { display: inline-flex; gap: 3px; flex: none; }
+.circle-view .ms-dot { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ms-seat-off); }
+.circle-view .ms-dot.is-on { background: var(--ms-primary); box-shadow: none; }
+.circle-view .ms-past { font-weight: 500; }
+/* Past circles stay, greyed. */
+.circle-view .is-past .ms-avatar--type { background: var(--ms-chip); color: var(--ms-ink-muted); }
+.circle-view .is-past :is(.ms-item__name, .ms-open, .ms-page-title) { color: var(--ms-ink-muted); }
+.circle-view .is-past .ms-dot.is-on { background: var(--ms-ink-faint); }
+.circle-view .is-past .circle-photo { filter: grayscale(1); }
+.circle-view :is(.ms-empty, .ms-signin) { margin-top: var(--ms-space-6); margin-bottom: 0; font-size: .875rem; line-height: 1.375rem; color: var(--ms-ink-muted); }
+.circle-view .ms-signin { margin-top: var(--ms-space-3); }
+.circle-view .ms-signin a { display: inline-flex; align-items: center; min-height: var(--ms-size-hit); color: var(--ms-primary); font-weight: 500; }
+
+/* Detail */
+/* Top bar of a circle: round back button left; Leave right (for people going). */
+.circle-view .ms-detail__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--ms-space-2); margin: 0 var(--ms-space-4) var(--ms-space-3); } /* the same side margins as the page below it */
+/* The title with Save at the end of its row: the title wraps on the left, the bookmark stays centred beside it. */
+.circle-view .ms-detail__head { display: flex; align-items: center; gap: var(--ms-space-2); margin-top: 6px; }
+.circle-view .ms-detail .ms-detail__head .ms-page-title { flex: 1 1 auto; min-width: 0; margin: 0; }
+.circle-view .ms-detail__save { width: var(--ms-size-hit); height: var(--ms-size-hit); margin-right: -10px; }
+.circle-view .ms-detail__tools { display: flex; gap: var(--ms-space-2); }
+.circle-view .ms-roundbtn {
+  display: grid; place-items: center; flex: none; width: var(--ms-size-hit); height: var(--ms-size-hit); padding: 0; border: 0;
+  border-radius: 50%; background: var(--ms-surface); color: var(--ms-ink); box-shadow: var(--ms-shadow-pop); cursor: pointer; text-decoration: none;
+}
+.circle-view .ms-roundbtn[aria-pressed="true"] { color: var(--ms-primary); }
+.circle-view .ms-roundbtn:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+.circle-view .ms-detail .ms-page-title { margin-top: 6px; }
+.circle-view .ms-detail__when { margin-top: 6px; gap: 2px 12px; }
+.circle-view .ms-detail__when .ms-meta { font-size: .8125rem; line-height: 1.3125rem; }
+.circle-view .ms-detail__note { margin: var(--ms-space-3) 0 0; font-size: .875rem; line-height: 1.375rem; white-space: pre-line; overflow-wrap: anywhere; }
+.circle-view .ms-detail .circle-photo { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: var(--ms-radius-md); margin: var(--ms-space-3) 0 0; background: var(--ms-surface-muted); }
+.circle-view .ms-detail__for { margin: var(--ms-space-3) 0 0; }
+.circle-view .ms-going { margin-top: var(--ms-space-6); }
+.circle-view .ms-going .ms-seats { margin-top: 2px; display: flex; }
+.circle-view .ms-people { list-style: none; margin: var(--ms-space-2) 0 0; padding: 0; }
+.circle-view .ms-person { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: var(--ms-size-hit); padding: 6px 0; border-bottom: 1px solid var(--ms-line); }
+.circle-view .ms-person__name { flex: 1 1 8rem; min-width: 0; font-size: .9375rem; line-height: 1.375rem; font-weight: 500; overflow-wrap: anywhere; }
+.circle-view .ms-person__you { font-weight: 400; color: var(--ms-ink-muted); }
+.circle-view .ms-going__more { margin: var(--ms-space-3) 0 0; font-size: .8125rem; line-height: 1.3125rem; color: var(--ms-ink-muted); }
+.circle-view .ms-actions { display: flex; flex-wrap: wrap; gap: var(--ms-space-2); margin-top: var(--ms-space-5); }
+.circle-view .ms-hostline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: var(--ms-space-5) 0 0; padding-top: var(--ms-space-3); border-top: 1px solid var(--ms-line); font-size: .75rem; line-height: 1.125rem; color: var(--ms-ink-muted); }
+
+/* Post button and snackbar: pinned above the floating tab bar while the list scrolls under them. The dock is a
+   zero-height sticky line at the end of the pane and its content hangs upwards from it. main is the scroller, and a
+   sticky box stops at the scroller's padding: main's bottom padding is --tabbar-space (the bar, the gap under it and
+   the safe-area inset), so 6px here is 16px clear of the bar. */
+.circle-view .ms-dock {
+  position: sticky; bottom: 6px; z-index: 20; order: 2; height: 0; pointer-events: none;
+  display: flex; flex-direction: column-reverse; align-items: flex-end; gap: var(--ms-space-3);
+  padding: 0 calc(var(--ms-space-4) + env(safe-area-inset-right, 0px)) 0 calc(var(--ms-space-4) + env(safe-area-inset-left, 0px));
+}
+.circle-view .ms-dock > * { pointer-events: auto; flex: none; }
+.circle-view .ms-dock .ms-snack { align-self: stretch; }
+
+/* ── Post sheet (js/circle/circle-post.js) ──
+   A bottom sheet over a scrim, above the app's bars. The layer is fixed to the screen; --cp-kb (the on-screen
+   keyboard's height) and --cp-vh (the visible height) are set by circle.js from the visual viewport, so the sheet sits
+   on top of the keyboard and its top stays clear of the status bar. Only the body scrolls; the actions stay in view. */
+:is(.circle-view, .ms-scope).ms-sheet-layer { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: var(--cp-kb, 0px); touch-action: none; }
+:is(.circle-view, .ms-scope).ms-sheet-layer[hidden] { display: none; }
+:is(.circle-view, .ms-scope) .ms-scrim { position: absolute; inset: 0; background: var(--ms-scrim); }
+:is(.circle-view, .ms-scope) .ms-sheet { position: relative; width: 100%; max-width: 560px; margin: 0 auto; min-height: 0; max-height: calc(var(--cp-vh, 100vh) - env(safe-area-inset-top, 0px) - 24px); display: flex; flex-direction: column; background: var(--ms-surface); color: var(--ms-ink); border-radius: var(--ms-radius-xl) var(--ms-radius-xl) 0 0; box-shadow: var(--ms-shadow-sheet); padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); animation: ms-sheet-in 300ms cubic-bezier(0.05, 0.7, 0.1, 1); }
+@keyframes ms-sheet-in { from { transform: translateY(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+:is(.circle-view, .ms-scope) .ms-sheet__head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--ms-space-2); padding: 14px 10px 6px var(--ms-space-4); }
+:is(.circle-view, .ms-scope) .ms-sheet__head .ms-section-title:focus { outline: none; }
+:is(.circle-view, .ms-scope) .ms-sheet__form { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+:is(.circle-view, .ms-scope) .ms-sheet__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 6px var(--ms-space-4) var(--ms-space-4); display: flex; flex-direction: column; gap: var(--ms-space-4); scroll-padding: var(--ms-space-4) 0; }
+:is(.circle-view, .ms-scope) .ms-sheet__body > * { flex: none; min-width: 0; }
+:is(.circle-view, .ms-scope) .ms-sheet__foot { flex: none; padding: 10px var(--ms-space-4) calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--ms-line); display: grid; gap: 6px; }
+
+/* Fields. Text is at least 16px so iOS Safari does not zoom in on focus. */
+.ms-scope .cp-field { display: grid; gap: 6px; min-width: 0; }
+.ms-scope .cp-label { display: block; margin: 0; padding: 0; font-size: .8125rem; line-height: 1.25rem; font-weight: 500; color: var(--ms-ink); }
+.ms-scope .cp-opt { font-weight: 400; color: var(--ms-ink-muted); }
+:is(.circle-view, .ms-scope) .cp-input { display: block; width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 11px 14px; border: 0; border-radius: var(--ms-radius-sm); background: var(--ms-surface-sunk); color: var(--ms-ink); box-shadow: inset 0 0 0 1px var(--ms-line-strong); font-family: inherit; font-size: max(16px, 1rem); line-height: 1.5; -webkit-appearance: none; appearance: none; }
+.ms-scope textarea.cp-input { resize: none; }
+.ms-scope select.cp-input { padding-right: 36px; background-image: linear-gradient(45deg, transparent 50%, var(--ms-ink-muted) 50%), linear-gradient(135deg, var(--ms-ink-muted) 50%, transparent 50%); background-position: calc(100% - 19px) 21px, calc(100% - 14px) 21px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; text-overflow: ellipsis; }
+.ms-scope .cp-input::placeholder { color: var(--ms-ink-muted); opacity: 1; }
+.ms-scope .cp-input:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 1px; }
+.ms-scope .cp-input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--ms-danger); }
+.ms-scope .cp-kinds[data-invalid="true"] { border-radius: var(--ms-radius-sm); box-shadow: 0 0 0 2px var(--ms-surface), 0 0 0 4px var(--ms-danger); }
+.ms-scope .cp-input--short { max-width: 8rem; }
+.ms-scope .cp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--ms-space-3); }
+.ms-scope .cp-two > div { display: grid; gap: 6px; min-width: 0; }
+.ms-scope .cp-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ms-space-2); min-width: 0; }
+.ms-scope .cp-row > .cp-input { flex: 1 1 9rem; width: auto; }
+/* Chips that wrap: 12px between rows, so each 32px chip keeps its own 44px of tap height. */
+.ms-scope .cp-kinds { display: flex; flex-wrap: wrap; gap: 12px var(--ms-space-2); padding: 6px 0; min-width: 0; }
+.ms-scope .cp-kinds .ms-chip { max-width: 100%; }
+.ms-scope .cp-new { font-size: .6875rem; font-weight: 500; color: var(--ms-on-primary-soft); }
+.ms-scope .cp-kind-now { cursor: default; }
+.ms-scope .cp-newtype { display: grid; gap: 6px; padding: var(--ms-space-3); border-radius: var(--ms-radius-md); background: var(--ms-surface-sunk); }
+.ms-scope .cp-newtype .cp-input { background: var(--ms-surface); }
+.ms-scope :is(.cp-hint, .cp-fine, .cp-where) { margin: 0; font-size: .8125rem; line-height: 1.3125rem; color: var(--ms-ink-muted); overflow-wrap: anywhere; }
+.ms-scope .cp-fine { font-size: .75rem; line-height: 1.125rem; }
+.ms-scope .cp-where { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.ms-scope .cp-where > .ms-btn:first-child { padding-left: 0; }
+.ms-scope .cp-check { display: flex; align-items: center; gap: 10px; min-height: var(--ms-size-hit); font-size: .875rem; line-height: 1.375rem; color: var(--ms-ink); cursor: pointer; }
+.ms-scope .cp-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--ms-primary); }
+.ms-scope .cp-sub { margin: var(--ms-space-2) 0 0; font-family: inherit; font-size: .9375rem; line-height: 1.375rem; font-weight: 500; color: var(--ms-ink); }
+.ms-scope .cp-preview { display: grid; gap: 2px; }
+.ms-scope .cp-preview[hidden] { display: none; }
+.ms-scope .cp-preview .ms-tags { margin-top: 0; }
+.ms-scope .cp-back { align-self: flex-start; margin: -6px 0 -6px -10px; }
+
+/* Step 1: the words, the mic, the types. */
+.ms-scope .cp-say { min-height: 96px; }
+.ms-scope .cp-saybox { position: relative; }
+.ms-scope .cp-say.has-mic { padding-right: 60px; }
+.ms-scope .cp-mic { position: absolute; right: 6px; bottom: 6px; width: var(--ms-size-hit); height: var(--ms-size-hit); }
+.ms-scope .cp-mic.is-recording { background: var(--ms-rose); color: var(--ms-surface); }
+.ms-scope .cp-voice__text { min-height: 1.25rem; margin: -4px 0 0; font-size: .8125rem; line-height: 1.25rem; color: var(--ms-ink-muted); display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.ms-scope .cp-voice__text.is-recording { color: var(--ms-rose-ink); font-weight: 500; }
+
+/* A question about one missing thing: the field in a sunk strip with the question marked; it becomes a plain field once answered. */
+.ms-scope .cp-ask { padding: var(--ms-space-3); border-radius: var(--ms-radius-md); background: var(--ms-surface-sunk); }
+.ms-scope .cp-ask .cp-input { background: var(--ms-surface); }
+.ms-scope .cp-ask__q { margin: 0; font-size: .875rem; line-height: 1.375rem; font-weight: 500; color: var(--ms-ink); }
+.ms-scope .cp-ask .ms-chip { background: var(--ms-surface); box-shadow: inset 0 0 0 1px var(--ms-line-strong); }
+.ms-scope .cp-ask .ms-chip.is-selected { background: var(--ms-primary-soft); box-shadow: inset 0 0 0 1px var(--ms-primary-line); }
+.ms-scope .cp-ask .cp-check--off { display: none; } /* "Not at the venue" is one of the quick answers there */
+
+/* A circle that is already posted and looks like this one. */
+.ms-scope .cp-similar { align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; }
+.ms-scope .cp-similar__text { flex: 1 1 10rem; min-width: 0; margin: 0; font-size: .8125rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+.ms-scope .cp-similar__text b { font-weight: 500; }
+
+/* More options */
+.ms-scope .cp-more { border-top: 1px solid var(--ms-line); }
+.ms-scope .cp-more__sum { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: .875rem; font-weight: 500; color: var(--ms-ink); cursor: pointer; list-style: none; }
+.ms-scope .cp-more__sum::-webkit-details-marker { display: none; }
+.ms-scope .cp-more__sum:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -2px; border-radius: var(--ms-radius-xs); }
+.ms-scope .cp-more__sum .ms-icon { color: var(--ms-ink-muted); transition: transform 150ms cubic-bezier(0.2, 0, 0, 1); }
+.ms-scope .cp-more[open] > .cp-more__sum .ms-icon { transform: rotate(90deg); }
+.ms-scope .cp-more__in { display: grid; gap: var(--ms-space-4); padding: var(--ms-space-1) 0 var(--ms-space-2); }
+.ms-scope .cp-fs { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ms-scope .cp-photo-preview { display: block; width: 100%; max-height: 160px; object-fit: contain; border-radius: var(--ms-radius-md); background: var(--ms-surface-muted); }
+
+/* The foot: what happened, then the actions. */
+.ms-scope .cp-status { margin: 0; font-size: .8125rem; line-height: 1.25rem; color: var(--ms-ink); overflow-wrap: anywhere; }
+.ms-scope .cp-status:empty { display: none; }
+.ms-scope .cp-actions { display: flex; justify-content: flex-end; gap: var(--ms-space-2); }
+.ms-scope .cp-actions .ms-btn { min-height: 40px; padding: 0 var(--ms-space-5); }
+.ms-scope .cp-actions .cp-submit { flex: 1 1 auto; max-width: 16rem; }
+.ms-scope .ms-btn[aria-disabled="true"] { opacity: .6; cursor: default; }
+@media (prefers-reduced-motion: reduce) { :is(.circle-view, .ms-scope) .ms-sheet { animation: none; } }
+
+/* Post sheet: never full screen (both steps keep the same height limit; the body scrolls). Step 1: a grip, an icon header, a two-step bar and the types as list rows. */
+:is(.circle-view, .ms-scope) .ms-sheet { max-height: calc(var(--cp-vh, 100vh) - env(safe-area-inset-top, 0px) - 88px); }
+.ms-scope .ms-sheet__grip { flex: none; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--ms-line-strong); }
+.ms-scope .cp-head { justify-content: flex-start; gap: var(--ms-space-3); padding-top: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--ms-line); }
+.ms-scope .cp-head > .ms-icon { font-size: 1.5rem; color: var(--ms-primary); }
+.ms-scope .cp-head__text { flex: 1; min-width: 0; }
+.ms-scope .cp-head__sub { margin: 0; font-size: .8125rem; line-height: 1.25rem; color: var(--ms-ink-muted); }
+.ms-scope .cp-steps { display: flex; gap: 6px; margin-top: 6px; }
+.ms-scope .cp-steps span { flex: 1; height: 3px; border-radius: 2px; background: var(--ms-line-strong); }
+.ms-scope .cp-steps span.is-on { background: var(--ms-primary); }
+.ms-scope .cp-ask-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ms-space-3); margin-bottom: -4px; }
+.ms-scope .cp-question { font-size: 1.0625rem; line-height: 1.625rem; font-weight: 500; }
+.ms-scope .cp-count { flex: none; font-size: .8125rem; color: var(--ms-ink-muted); font-variant-numeric: tabular-nums; }
+.ms-scope .cp-from { display: flex; align-items: center; gap: 4px; font-size: .8125rem; line-height: 1.25rem; color: var(--ms-ink-muted); }
+.ms-scope .cp-from .ms-icon { font-size: 1rem; }
+.ms-scope .cp-rows { display: flex; flex-direction: column; gap: 2px; margin: 4px calc(var(--ms-space-2) * -1) 0; }
+.ms-scope .cp-row { display: flex; align-items: center; gap: var(--ms-space-3); width: 100%; min-height: 48px; padding: 0 var(--ms-space-3); border: 0; border-radius: var(--ms-radius-sm); background: transparent; color: var(--ms-ink); font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; }
+.ms-scope .cp-row > .ms-icon:first-child { color: var(--ms-on-primary-soft); }
+.ms-scope .cp-row > .ms-icon:last-child { color: var(--ms-ink-muted); }
+.ms-scope .cp-row__label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ms-scope .cp-row.is-selected { background: var(--ms-primary-soft); color: var(--ms-on-primary-soft); font-weight: 500; }
+.ms-scope .cp-row.is-selected > .ms-icon:last-child { color: var(--ms-on-primary-soft); }
+.ms-scope .cp-row:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -2px; }
+.ms-scope .cp-next { width: 100%; height: 48px; font-size: .9375rem; }
+.ms-scope .cp-next[aria-disabled="true"] { opacity: .7; }
+
+/* Time wheel (post sheet): two snapping columns, the middle row is the choice. Row height = WHEEL_ROW in circle-post.js. */
+.ms-scope button.cp-timebtn { text-align: left; cursor: pointer; font: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.ms-scope .cp-timebtn.is-empty { color: var(--ms-ink-muted); }
+.ms-scope .cp-timebtn[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--ms-primary); }
+.ms-scope .cp-wheel { margin-top: var(--ms-space-2); border-radius: var(--ms-radius-md); background: var(--ms-surface-sunk); padding: var(--ms-space-2) var(--ms-space-3) 4px; }
+.ms-scope .cp-wheel__cols { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--ms-space-2); height: 200px; }
+.ms-scope .cp-wheel__band { position: absolute; left: 0; right: 0; top: 80px; height: 40px; border-radius: var(--ms-radius-sm); background: var(--ms-chip); pointer-events: none; }
+.ms-scope .cp-wheel__col { position: relative; width: 84px; height: 200px; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: none; padding: 80px 0; box-sizing: border-box; border-radius: var(--ms-radius-sm); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 35%, #000 65%, transparent); }
+.ms-scope .cp-wheel__col::-webkit-scrollbar { display: none; }
+.ms-scope .cp-wheel__col:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+.ms-scope .cp-wheel__opt { height: 40px; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; font-size: 1.375rem; font-variant-numeric: tabular-nums; color: var(--ms-ink-muted); cursor: pointer; user-select: none; }
+.ms-scope .cp-wheel__opt[aria-selected="true"] { color: var(--ms-ink); font-weight: 500; }
+.ms-scope .cp-wheel__sep { position: relative; font-size: 1.375rem; font-weight: 500; color: var(--ms-ink); }
+.ms-scope .cp-wheel__foot { display: flex; justify-content: space-between; align-items: center; padding-top: 4px; }
+
+/* ── Hues: each circle type and each person has a fixed colour (core/circles.js kindHue, personHue). --h is text-safe on --h-soft. ── */
+.circle-view .ms-h0 { --h: #4f5bb3; --h-soft: #eceefa; }
+.circle-view .ms-h1 { --h: #2f6f9f; --h-soft: #e6f1f8; }
+.circle-view .ms-h2 { --h: #9a5b13; --h-soft: #fbefdc; }
+.circle-view .ms-h3 { --h: #8a4a86; --h-soft: #f6eaf5; }
+.circle-view .ms-h4 { --h: #7a5340; --h-soft: #f3ebe6; }
+.circle-view .ms-h5 { --h: #2a7253; --h-soft: #e4f3ec; }
+.circle-view .ms-h6 { --h: #1b6e74; --h-soft: #e2f2f3; }
+.circle-view .ms-h7 { --h: #56617a; --h-soft: #eceef3; }
+:root[data-theme="dark"] .circle-view .ms-h0 { --h: #aab3f0; --h-soft: #272b45; }
+:root[data-theme="dark"] .circle-view .ms-h1 { --h: #8fc3e6; --h-soft: #1f3140; }
+:root[data-theme="dark"] .circle-view .ms-h2 { --h: #e9b877; --h-soft: #3a2c18; }
+:root[data-theme="dark"] .circle-view .ms-h3 { --h: #dba6d7; --h-soft: #3a263a; }
+:root[data-theme="dark"] .circle-view .ms-h4 { --h: #d3ae9b; --h-soft: #33271f; }
+:root[data-theme="dark"] .circle-view .ms-h5 { --h: #8fd0b1; --h-soft: #1d3329; }
+:root[data-theme="dark"] .circle-view .ms-h6 { --h: #86cdd2; --h-soft: #1b3235; }
+:root[data-theme="dark"] .circle-view .ms-h7 { --h: #b3bdd3; --h-soft: #282d3a; }
+:root[data-theme="system"] .circle-view .ms-h0 { --h: #aab3f0; --h-soft: #272b45; }
+:root[data-theme="system"] .circle-view .ms-h1 { --h: #8fc3e6; --h-soft: #1f3140; }
+:root[data-theme="system"] .circle-view .ms-h2 { --h: #e9b877; --h-soft: #3a2c18; }
+:root[data-theme="system"] .circle-view .ms-h3 { --h: #dba6d7; --h-soft: #3a263a; }
+:root[data-theme="system"] .circle-view .ms-h4 { --h: #d3ae9b; --h-soft: #33271f; }
+:root[data-theme="system"] .circle-view .ms-h5 { --h: #8fd0b1; --h-soft: #1d3329; }
+:root[data-theme="system"] .circle-view .ms-h6 { --h: #86cdd2; --h-soft: #1b3235; }
+:root[data-theme="system"] .circle-view .ms-h7 { --h: #b3bdd3; --h-soft: #282d3a; }
+:root:not([data-theme]) .circle-view .ms-h0 { --h: #aab3f0; --h-soft: #272b45; }
+:root:not([data-theme]) .circle-view .ms-h1 { --h: #8fc3e6; --h-soft: #1f3140; }
+:root:not([data-theme]) .circle-view .ms-h2 { --h: #e9b877; --h-soft: #3a2c18; }
+:root:not([data-theme]) .circle-view .ms-h3 { --h: #dba6d7; --h-soft: #3a263a; }
+:root:not([data-theme]) .circle-view .ms-h4 { --h: #d3ae9b; --h-soft: #33271f; }
+:root:not([data-theme]) .circle-view .ms-h5 { --h: #8fd0b1; --h-soft: #1d3329; }
+:root:not([data-theme]) .circle-view .ms-h6 { --h: #86cdd2; --h-soft: #1b3235; }
+:root:not([data-theme]) .circle-view .ms-h7 { --h: #b3bdd3; --h-soft: #282d3a; }
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] .circle-view .ms-h0 { --h: #4f5bb3; --h-soft: #eceefa; }
+  :root[data-theme="system"] .circle-view .ms-h1 { --h: #2f6f9f; --h-soft: #e6f1f8; }
+  :root[data-theme="system"] .circle-view .ms-h2 { --h: #9a5b13; --h-soft: #fbefdc; }
+  :root[data-theme="system"] .circle-view .ms-h3 { --h: #8a4a86; --h-soft: #f6eaf5; }
+  :root[data-theme="system"] .circle-view .ms-h4 { --h: #7a5340; --h-soft: #f3ebe6; }
+  :root[data-theme="system"] .circle-view .ms-h5 { --h: #2a7253; --h-soft: #e4f3ec; }
+  :root[data-theme="system"] .circle-view .ms-h6 { --h: #1b6e74; --h-soft: #e2f2f3; }
+  :root[data-theme="system"] .circle-view .ms-h7 { --h: #56617a; --h-soft: #eceef3; }
+}
+/* Type colour: the row's disc and type name, tags' type, chips and the post sheet's type rows. */
+.circle-view .ms-item.ms-hue .ms-avatar--type, .circle-view .ms-avatar--person { background: var(--h-soft); color: var(--h); }
+.circle-view .ms-item.ms-hue .ms-item__name, .circle-view .ms-detail.ms-hue .ms-meta--type { color: var(--h); }
+.circle-view .ms-avatar--person.ms-avatar--me { background: var(--h); color: var(--ms-surface); }
+/* Type chips (the filter row, the form's type choice): tinted in the type's colour at rest, filled when selected. */
+.circle-view .ms-chip.ms-hue { background: var(--h-soft); color: var(--h); font-weight: 500; }
+.circle-view .ms-chip.ms-hue.is-selected { background: var(--h); color: var(--ms-surface); box-shadow: none; }
+/* Type rows in the post sheet's first step: the same tint, so the six read apart at a glance. */
+.circle-view .cp-rows { gap: 6px; }
+.circle-view .cp-row.ms-hue { background: var(--h-soft); color: var(--h); font-weight: 500; }
+.circle-view .cp-row.ms-hue > .ms-icon { color: var(--h); }
+.circle-view .cp-row.ms-hue.is-selected { background: var(--h); color: var(--ms-surface); }
+.circle-view .cp-row.ms-hue.is-selected > .ms-icon { color: var(--ms-surface); }
+/* Seat dots: the taken ones deepen from a pale to the full shade of the type's colour (--s, set per dot). */
+.circle-view .ms-dot.is-on { background: color-mix(in srgb, var(--h, var(--ms-primary)) var(--s, 100%), var(--h-soft, var(--ms-primary-soft))); }
+.circle-view .ms-detail .ms-dot { width: 10px; height: 10px; }
+.circle-view .is-past .ms-dot.is-on, .circle-view .is-past .ms-avatar--type { filter: grayscale(1); }
+/* People strip: each person's own colour; the cup marks "open to chat". */
+.circle-view .circle-avatar.ms-hue { border-color: var(--h); background: var(--h-soft); color: var(--h); }
+.circle-view .circle-avatar i .ms-icon { font-size: 14px; color: var(--ms-ink-muted); font-family: system-ui; }
+
+/* Type filter on the list: quiet text tabs (icon + word, the chosen one bold with a short underline), not coloured chips. */
+.circle-view .ms-filter-tabs { overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin-top: 6px; }
+.circle-view .ms-filter-tabs::-webkit-scrollbar { display: none; }
+.circle-view .ms-filter-tabs .ms-tab { flex: none; min-height: 44px; white-space: nowrap; }
+.circle-view .ms-filter-tabs .ms-tab.is-selected::after { bottom: 6px; }
+.circle-view .ms-filter-tabs .ms-tab:focus-visible { outline-offset: -2px; border-radius: var(--ms-radius-xs); } /* inside the row, so the scroll edge does not clip it */
+
+/* Person card (People strip): a plain close icon, and Connect at the bottom right that turns into a tick when tapped. */
+.circle-view .person-close { flex: none; width: 44px; height: 44px; margin: -12px -12px -12px 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.circle-view .person-close:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -4px; }
+.circle-view .person-actions--end { display: flex; justify-content: flex-end; margin: 0; flex: none; }
+.circle-view .person-actions--end .ms-btn { border: 0; box-shadow: none; }
+.circle-view .person-connect__check { display: none; }
+.circle-view .person-connect.is-done { background: var(--ms-primary); color: var(--ms-on-primary); cursor: default; transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1), color 200ms cubic-bezier(0.2, 0, 0, 1); }
+.circle-view .person-connect.is-done .person-connect__check { display: inline-block; animation: person-tick 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes person-tick { from { transform: scale(0) rotate(-45deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .circle-view .person-connect.is-done { transition: none; } .circle-view .person-connect.is-done .person-connect__check { animation: none; } }
+
+/* Person card, compact: a white card with a hairline border, small type, quiet ribbons, and the iD and Connect on one row. */
+.circle-view .person-card { background: var(--ms-surface); color: var(--ms-ink); border: 1px solid var(--ms-line-strong); border-radius: var(--ms-radius-md); padding: 10px 12px; gap: 6px; font-family: var(--ms-font-sans); max-width: 420px; }
+.circle-view .person-card > header { flex-wrap: nowrap; align-items: center; }
+.circle-view .person-card .person-name { margin: 0; font-size: .9375rem; line-height: 1.375rem; font-weight: 500; }
+.circle-view .person-card .person-ribbons { margin: 0; gap: 4px; }
+.circle-view .person-card .people-ribbon, .circle-view .person-card .people-ribbon.primary { border: 0; background: var(--ms-chip); color: var(--ms-ink-muted); font-size: .75rem; font-weight: 500; line-height: 1.125rem; padding: 2px 8px; }
+.circle-view .person-card .people-ribbon.primary { background: var(--ms-primary-soft); color: var(--ms-on-primary-soft); }
+.circle-view .person-card .person-bio { margin: 0; font-size: .8125rem; line-height: 1.3125rem; color: var(--ms-ink-muted); }
+.circle-view .person-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--ms-space-2); }
+.circle-view .person-orcid { margin: 0; min-width: 0; }
+.circle-view .person-orcid .orcid-id { font-size: .75rem; gap: 4px; }
+.circle-view .person-orcid .orcid-mark { width: 18px; height: 18px; font-size: 9px; }
+
+/* Reminder sheet for a circle (.rem-soft, added in app.js): the shared editor in the Circles look. Same fields, quieter. */
+.reminder-editor.ms-scope.rem-soft { background: var(--ms-surface); color: var(--ms-ink); font-family: var(--ms-font-sans); border: 0; border-radius: var(--ms-radius-xl) var(--ms-radius-xl) 0 0; box-shadow: var(--ms-shadow-sheet); padding: 8px var(--ms-space-5) calc(12px + var(--tabbar-space, 90px)); gap: var(--ms-space-3); } /* the floating tab bar sits over the sheet: keep the buttons clear of it */
+.ms-scope.rem-soft .grab { width: 32px; height: 4px; margin-bottom: 6px; background: var(--ms-line-strong); }
+.ms-scope.rem-soft h2 { margin: 0; font-size: 1.0625rem; line-height: 1.625rem; font-weight: 500; }
+.ms-scope.rem-soft #rem-edit-d, .ms-scope.rem-soft #rem-preview, .ms-scope.rem-soft #rem-reason { margin: 0; font-size: .8125rem; line-height: 1.3125rem; color: var(--ms-ink-muted); }
+.ms-scope.rem-soft #rem-edit-d { margin-top: -8px; }
+.ms-scope.rem-soft #rem-preview:empty { display: none; }
+/* "Minutes before" / "Date and time": one two-part switch, not two radio rows. The radios stay for the keyboard and screen readers. */
+.ms-scope.rem-soft .rem-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; padding: 4px; border-radius: var(--ms-radius-full); background: var(--ms-chip); }
+.ms-scope.rem-soft .rem-mode-row { position: relative; justify-content: center; min-height: 36px; border-radius: var(--ms-radius-full); font-size: .875rem; color: var(--ms-ink-muted); }
+.ms-scope.rem-soft .rem-mode-row:has(input:checked) { background: var(--ms-surface); color: var(--ms-ink); font-weight: 500; box-shadow: var(--ms-shadow-hairline); }
+.ms-scope.rem-soft .rem-mode-row input, .ms-scope.rem-soft .lead-preset input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ms-scope.rem-soft .rem-mode-row:has(input:focus-visible), .ms-scope.rem-soft .lead-preset:has(input:focus-visible) span { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+/* Minutes: plain chips; the chosen one is tonal. */
+.ms-scope.rem-soft .lead-presets { gap: var(--ms-space-2); margin: 0; }
+.ms-scope.rem-soft .lead-preset { position: relative; }
+.ms-scope.rem-soft .lead-preset span { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--ms-radius-full); background: var(--ms-chip); color: var(--ms-ink); font-size: .875rem; font-weight: 400; }
+.ms-scope.rem-soft .lead-preset input:checked + span { background: var(--ms-primary-soft); color: var(--ms-on-primary-soft); font-weight: 500; box-shadow: inset 0 0 0 1px var(--ms-primary-line); }
+.ms-scope.rem-soft .input { min-height: 44px; border: 0; border-radius: var(--ms-radius-sm); background: var(--ms-surface-muted); color: var(--ms-ink); box-shadow: inset 0 -1px 0 var(--ms-line-strong); font-family: inherit; }
+.ms-scope.rem-soft .input:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--ms-primary); }
+.ms-scope.rem-soft .setrow { border: 0; padding: 4px 0; }
+.ms-scope.rem-soft .setrow b { font-weight: 500; font-size: .875rem; }
+.ms-scope.rem-soft .lead-custom-wrap { margin-top: var(--ms-space-2); }
+.ms-scope.rem-soft .lead-custom-wrap .muted { color: var(--ms-ink-muted); }
+/* Actions: one filled button; the rest are quiet. */
+.ms-scope.rem-soft .rem-edit-actions { gap: var(--ms-space-2); margin-top: 4px; }
+.ms-scope.rem-soft .rem-edit-actions .btn { min-height: 44px; padding: 0 var(--ms-space-4); border: 0; border-radius: var(--ms-radius-full); background: transparent; color: var(--ms-primary); font-size: .875rem; font-weight: 500; }
+.ms-scope.rem-soft .rem-edit-actions .btn.primary { order: 9; margin-left: auto; padding: 0 var(--ms-space-6); background: var(--ms-primary); color: var(--ms-on-primary); }
+.ms-scope.rem-soft .rem-edit-actions .btn.danger { color: var(--ms-danger); }
+.ms-scope.rem-soft .rem-edit-actions .btn:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+
+/* ── Meetups / Online discussions (js/circle/circle-discussions.js): the design system's tabs under the page title. ── */
+.circle-view .circle-tabs { margin-top: 2px; }
+.circle-view .circle-tabs .ms-tab { min-height: var(--ms-size-hit); text-decoration: none; }
+.circle-view .circle-tabs .ms-tab[aria-current="page"] { color: var(--ms-ink); font-weight: 700; }
+.circle-view .circle-tabs .ms-tab[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 18px; height: 2px; border-radius: 1px; background: var(--ms-primary); transform: translateX(-50%); }
+.circle-view .circle-tabs + .ms-chips { margin-top: 0; }
+/* "Sign in to post" opens the sign-in sheet; it still reads as the link it always was. */
+.circle-view .ms-signin .linkish { display: inline-flex; align-items: center; min-height: var(--ms-size-hit); padding: 0; color: var(--ms-primary); font-weight: 500; text-decoration: none; }
+
+/* Discussions list: feed rows, like the circles. */
+.circle-view .cd-list { list-style: none; margin: var(--ms-space-2) 0 0; padding: 0; }
+.circle-view .cd-list .ms-item { padding-bottom: var(--ms-space-3); }
+.circle-view .cd-list .ms-item__text { overflow-wrap: anywhere; }
+.circle-view .cd-list .ms-metas { margin-top: 6px; }
+.circle-view .cd-status { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .75rem; line-height: 1.125rem; color: var(--ms-ink-muted); }
+.circle-view .cd-state { font-weight: 500; color: var(--ms-ink); }
+.circle-view .cd-live { order: -1; width: 8px; height: 8px; border-radius: 50%; background: #2f9e6a; flex: none; }
+@media (prefers-reduced-motion: no-preference) { .circle-view .cd-live { animation: cd-pulse 1.6s infinite; } }
+@keyframes cd-pulse { 0% { box-shadow: 0 0 0 0 rgba(47, 158, 106, .4); } 70% { box-shadow: 0 0 0 6px rgba(47, 158, 106, 0); } 100% { box-shadow: 0 0 0 0 rgba(47, 158, 106, 0); } }
+
+/* One discussion: laid out like a circle's detail page. Comments are rows, like who is going. */
+.circle-view .cd-thread .cd-status { margin-bottom: 4px; }
+.circle-view #cd-title:focus { outline: none; }
+.circle-view .cd-meta { margin: 6px 0 0; font-size: .75rem; line-height: 1.125rem; color: var(--ms-ink-muted); overflow-wrap: anywhere; }
+.circle-view .cd-body { margin: var(--ms-space-3) 0 0; font-size: .875rem; line-height: 1.375rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.circle-view .cd-thread > .ms-btn { margin-top: var(--ms-space-2); margin-left: -10px; }
+.circle-view .cd-comments { margin-top: var(--ms-space-6); }
+/* Comments are chat bubbles. Each person gets one of five light tints (circle-discussions.js hands them out in turn);
+   the tint is mixed into the surface, so it stays light in the light theme and quiet in the dark one. */
+.circle-view :is(.cd-thread, .cm-talk) { --cd-hue-0: #e07a3f; --cd-hue-1: #3f7fd0; --cd-hue-2: #2f9e6a; --cd-hue-3: #8a5cc7; --cd-hue-4: #c9971c; }
+.circle-view .cd-comment-list { list-style: none; margin: var(--ms-space-3) 0 0; padding: 0; display: grid; gap: var(--ms-space-2); justify-items: start; }
+/* Replies sit indented under what they answer, behind a thin rule (#280). Kept small, so 360 px never scrolls sideways. */
+.circle-view .cd-comment-list { margin-left: 2px; padding-left: 10px; border-left: 2px solid var(--ms-line-strong); }
+.circle-view .cd-typing-list:empty { display: none; }
+.circle-view .cd-bubble {
+  box-sizing: border-box; max-width: min(100%, 34rem); padding: 8px 14px 10px;
+  border-radius: 18px 18px 18px 6px; background: color-mix(in srgb, var(--cd-hue) 13%, var(--ms-surface));
+}
+.circle-view .cd-bubble__head { display: flex; align-items: center; gap: 4px; font-size: .75rem; line-height: 1.125rem; color: var(--ms-ink-muted); overflow-wrap: anywhere; }
+.circle-view .cd-bubble__by { flex: 1 1 auto; min-width: 0; }
+/* Delete / Report: one icon button, 32 px drawn and 44 px to tap (.ms-hit), tucked into the bubble's top line. */
+.circle-view .cd-act { width: 32px; height: 32px; margin: -6px -10px -6px 0; color: var(--ms-ink-muted); }
+.circle-view .cd-act .ms-icon { font-size: 18px; }
+.circle-view .cd-byline { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.circle-view .cd-byline .cd-meta { flex: 1 1 auto; min-width: 0; margin: 0; }
+.circle-view .cd-byline .cd-act { margin: -6px -6px -6px 0; }
+.circle-view .cd-bubble__name { font-weight: 600; color: color-mix(in srgb, var(--cd-hue) 65%, var(--ms-ink)); }
+.circle-view .cd-bubble .cd-body { margin-top: 2px; }
+.circle-view .cd-bubble .ms-btn { margin: 2px 0 -6px -10px; min-height: 32px; color: var(--ms-ink-muted); }
+.circle-view .cd-bubble--typing { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.circle-view .cd-bubble--typing .cd-typing-dots { color: color-mix(in srgb, var(--cd-hue) 70%, var(--ms-ink)); }
+.circle-view .cd-bubble--typing .cd-typing-dots i { width: 6px; height: 6px; }
+.circle-view .cd-comments > .cd-meta { margin-top: var(--ms-space-2); }
+/* The dock's "… is typing" line is only for screen readers now: the bubbles show it. */
+.circle-view .cd-dock .cd-typing { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; box-shadow: none; }
+.circle-view .cd-retry { margin-left: 6px; align-self: flex-start; }
+@media (prefers-reduced-motion: no-preference) {
+  .circle-view .cd-comment-new, .circle-view .cd-bubble--typing { animation: cd-bubble-in 260ms cubic-bezier(0.2, 0, 0, 1) both; transform-origin: 0 100%; }
+}
+/* Room under the last comment, so a "… replied" popup never covers it. */
+.circle-view:has(.cd-dock:not([hidden])) #circle-circles::after { flex-basis: 64px; }
+
+/* The dock: "… replied" and errors float above the tab bar (and the on-screen keyboard: --cd-keyboard is set from the
+   visual viewport). Replies are written in the thread's own comment area (.cm-compose), as on a meetup. */
+.circle-view .cd-dock {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  bottom: max(var(--tabbar-space), calc(var(--cd-keyboard, 0px) + 8px));
+  width: min(560px, calc(100% - 2 * var(--ms-space-4))); display: grid; gap: 6px; pointer-events: none;
+}
+.circle-view .cd-dock[hidden], .circle-view .cd-dock [hidden] { display: none; }
+.circle-view .cd-send {
+  display: grid; place-items: center; flex: none; width: var(--ms-size-hit); height: var(--ms-size-hit); padding: 0; border: 0;
+  border-radius: 50%; background: var(--ms-primary); color: var(--ms-on-primary); cursor: pointer;
+  transition: background-color 160ms, color 160ms;
+}
+.circle-view .cd-send:disabled { background: transparent; color: var(--ms-ink-faint); cursor: default; }
+.circle-view .cd-send:focus-visible, .circle-view .cd-popup:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+.circle-view .cd-send .ms-icon { font-size: 20px; }
+/* "Mina replied" and "… is typing": small snackbars above the bar. */
+.circle-view :is(.cd-dock-status, .cd-typing, .cd-popup) {
+  justify-self: start; max-width: 100%; margin: 0; padding: 0 12px; min-height: 32px; display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--ms-line-strong); border-radius: var(--ms-radius-sm); background: var(--ms-surface); color: var(--ms-ink-muted);
+  box-shadow: var(--ms-shadow-pop); font: inherit; font-size: .8125rem; line-height: 1.25rem; overflow-wrap: anywhere;
+}
+.circle-view .cd-popup { min-height: var(--ms-size-hit); color: var(--ms-ink); font-weight: 500; cursor: pointer; pointer-events: auto; }
+.circle-view .cd-popup .ms-icon { color: var(--ms-primary); font-size: 18px; }
+.circle-view .cd-typing-dots { display: inline-flex; gap: 3px; flex: none; }
+.circle-view .cd-typing-dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  .circle-view .cd-popup { animation: ms-sheet-in 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+  .circle-view .cd-typing-dots i { animation: cd-typing 1.15s ease-in-out infinite; }
+  .circle-view .cd-typing-dots i:nth-child(2) { animation-delay: 150ms; }
+  .circle-view .cd-typing-dots i:nth-child(3) { animation-delay: 300ms; }
+}
+@keyframes cd-bubble-in { from { opacity: 0; transform: translateY(8px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes cd-typing { 0%, 65%, 100% { opacity: .45; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+
+/* ── Emoji reactions (js/circle/circle-reactions.js): the design system's chips, 44 px to tap. ── */
+.circle-view .cr-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px; margin: 0 0 0 -6px; }
+.circle-view .ms-detail .cr-row { margin-top: var(--ms-space-2); }
+.circle-view .cr-chip { display: inline-grid; place-items: center; min-height: var(--ms-size-hit); min-width: var(--ms-size-hit); padding: 0 2px; border: 0; background: transparent; color: var(--ms-ink); font: inherit; cursor: pointer; }
+.circle-view .cr-pill { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: var(--ms-size-button-sm); min-width: 40px; padding: 0 10px; border-radius: var(--ms-radius-full); background: var(--ms-chip); font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.circle-view .cr-emoji { font-size: .9375rem; line-height: 1; }
+.circle-view .cr-chip[aria-pressed="true"] .cr-pill { background: var(--ms-primary-soft); color: var(--ms-on-primary-soft); box-shadow: inset 0 0 0 1px var(--ms-primary-line); }
+.circle-view .cr-chip[aria-disabled="true"] { cursor: progress; }
+.circle-view .cr-chip:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -4px; border-radius: var(--ms-radius-full); }
+.circle-view .cr-add { color: var(--ms-ink-muted); }
+.circle-view .cr-add .cr-pill { min-width: 36px; padding: 0 8px; }
+.circle-view .cr-add__icon { width: 18px; height: 18px; }
+@media (hover: hover) { .circle-view .cr-chip:hover .cr-pill { filter: brightness(.96); } }
+/* The add button opens a short bar of emoji right beside it; it wraps to the next line on a narrow phone. */
+.circle-view .cr-add[aria-expanded="true"] { color: var(--ms-primary); }
+.circle-view .cr-quick { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; padding: 0 4px; border-radius: var(--ms-radius-full); background: var(--ms-surface); box-shadow: var(--ms-shadow-hairline), var(--ms-shadow-pop); animation: cr-quick-in 160ms ease-out; }
+.circle-view .cr-quick__pick { display: grid; place-items: center; width: var(--ms-size-hit); height: var(--ms-size-hit); padding: 0; border: 0; border-radius: 50%; background: transparent; font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.circle-view .cr-quick__pick:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -4px; }
+@media (hover: hover) { .circle-view .cr-quick__pick:hover { background: var(--ms-chip); } }
+@keyframes cr-quick-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .circle-view .cr-quick { animation: none; } }
+
+/* ── Sign in, Start a discussion: bottom sheets, like posting a circle. ── */
+.circle-view .circle-dialog {
+  box-sizing: border-box; position: fixed; inset: auto 0 0; width: 100%; max-width: 560px; margin: 0 auto;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px); overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--ms-space-4) var(--ms-space-4) calc(var(--ms-space-4) + env(safe-area-inset-bottom, 0px));
+  border: 0; border-radius: var(--ms-radius-xl) var(--ms-radius-xl) 0 0;
+  background: var(--ms-surface); color: var(--ms-ink); box-shadow: var(--ms-shadow-sheet); font-family: var(--ms-font-sans);
+}
+.circle-view .circle-dialog[open] { display: grid; gap: var(--ms-space-2); }
+.circle-view .circle-dialog::backdrop { background: var(--ms-scrim); }
+@media (prefers-reduced-motion: no-preference) { .circle-view .circle-dialog[open] { animation: ms-sheet-in 280ms cubic-bezier(0.2, 0, 0, 1) both; } }
+.circle-view .circle-dialog .cp-label { display: block; margin: var(--ms-space-2) 0 0; font-size: .8125rem; line-height: 1.25rem; font-weight: 500; color: var(--ms-ink); }
+.circle-view .circle-dialog .cp-opt { font-weight: 400; color: var(--ms-ink-muted); }
+.circle-view .circle-dialog textarea.cp-input { resize: none; }
+.circle-view .circle-dialog .cp-input:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 1px; }
+.circle-view .circle-dialog-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ms-space-2); margin-top: var(--ms-space-3); }
+.circle-view .circle-dialog-actions form { margin: 0; }
+.circle-view .circle-dialog-actions .ms-btn { min-height: var(--ms-size-hit); }
+.circle-view .circle-dialog-actions .ms-btn--filled { order: 9; padding: 0 var(--ms-space-6); }
+.circle-view .cd-form { display: grid; gap: 6px; margin: 0; }
+.circle-view .cd-form .cd-meta { margin: 0; }
+
+/* ── The tab row's + (posts on the open tab) and the live dot on Online discussions ── */
+.circle-view .circle-tabbar { display: flex; align-items: center; gap: var(--ms-space-2); padding-right: calc(var(--ms-space-4) - 4px); border-bottom: 1px solid var(--ms-line); }
+.circle-view .circle-tabbar .ms-tabs { flex: 1; min-width: 0; border-bottom: 0; }
+.circle-view .circle-add { background: var(--ms-primary); color: var(--ms-on-primary); }
+.circle-view .circle-add .ms-icon { font-size: 22px; }
+@media (hover: hover) { .circle-view .circle-add:hover { background: var(--ms-primary); filter: brightness(.94); } }
+.circle-view .circle-tab-live { position: absolute; top: 8px; right: -9px; width: 7px; height: 7px; }
+
+/* ── Post sheet, step 1: the types as a row of small circles under the text box ── */
+/* All the types stay in view: five to a line on a phone, the rest wrap under. */
+.ms-scope .cp-starters { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 12px 2px; padding: 2px 0 4px; }
+.ms-scope .cp-kind { min-width: 0; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 2px 0; border: 0; background: none; color: var(--ms-ink); font: inherit; font-size: .75rem; line-height: 1rem; text-align: center; cursor: pointer; }
+.ms-scope .cp-kind__dot { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ms-surface); box-shadow: inset 0 0 0 1.5px var(--h); color: var(--h); transition: background-color 160ms, color 160ms; }
+.ms-scope .cp-kind__dot .ms-icon { font-size: 21px; }
+.ms-scope .cp-kind__svg { width: 21px; height: 21px; }
+.ms-scope .cp-kind__label { overflow-wrap: anywhere; }
+.ms-scope .cp-kind.is-selected .cp-kind__dot { background: var(--h); color: var(--ms-surface); }
+.ms-scope .cp-kind.is-selected .cp-kind__label { color: var(--h); font-weight: 600; }
+.ms-scope .cp-kind:focus-visible { outline: none; }
+.ms-scope .cp-kind:focus-visible .cp-kind__dot { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+.ms-scope .cp-head { padding-left: var(--ms-space-4); }
+
+/* Saved researchers (from Connections) lead the People row with a baby-blue ring and star, the same mark as saved
+   people on the Connections map (2026-12-02). Outline #2F7FB8 is 4.3:1 on white; the star glyph on the fill is 8.8:1. */
+.circle-view .circle-avatar.is-saved { border-color: #2F7FB8; box-shadow: 0 0 0 2px #8FD0F5; }
+.circle-view .circle-avatar.is-saved:not(.ms-hue) { background: #E3F3FC; color: #0B2A44; }
+.circle-view .circle-saved-mark { position: absolute; left: -5px; top: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #8FD0F5; border: 1.5px solid #2F7FB8; box-sizing: border-box; }
+.circle-view .circle-saved-mark svg { fill: #0B2A44; }
+
+/* ── A meetup's RSVP, comments and cancellation (js/circle/circle-meetup.js, #280) ── */
+.circle-view .cm-cancelled { display: grid; gap: 2px; margin: var(--ms-space-3) 0 0; padding: 10px 12px; border-radius: var(--ms-radius-md); background: var(--ms-surface-sunk); color: var(--ms-ink); font-size: .875rem; line-height: 1.375rem; overflow-wrap: anywhere; }
+.circle-view .cm-cancelled strong { color: var(--ms-danger); font-weight: 600; }
+.circle-view .cm-cancelled__reason { white-space: pre-line; }
+/* A divider above "N comments". */
+.circle-view .cm-talk { margin-top: var(--ms-space-6); padding-top: var(--ms-space-4); border-top: 1px solid var(--ms-line); }
+.circle-view .cm-talk > .cd-meta:empty { display: none; }
+/* "4 comments" with the sort toggle, then your avatar and a rounded grey field with Send. */
+.circle-view .cm-talk__head { display: flex; align-items: center; gap: 2px; }
+.circle-view .cm-talk__count { margin: 0; font-size: 1.25rem; line-height: 1.75rem; font-weight: 500; color: var(--ms-ink); }
+.circle-view .cm-sort {
+  display: grid; place-items: center; flex: none; width: var(--ms-size-hit); height: var(--ms-size-hit); padding: 0; border: 0;
+  border-radius: 50%; background: transparent; color: var(--ms-ink); cursor: pointer;
+}
+.circle-view .cm-sort:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+.circle-view .cm-compose { display: flex; align-items: center; gap: var(--ms-space-3); margin: var(--ms-space-3) 0 var(--ms-space-4); }
+.circle-view .cm-compose .cm-me { flex: none; width: 44px; height: 44px; }
+.circle-view .cm-field {
+  flex: 1 1 auto; min-width: 0; box-sizing: border-box; display: flex; align-items: flex-end; gap: 2px; min-height: 52px;
+  padding: 4px 4px 4px 18px; border-radius: 26px; background: var(--ms-surface-muted); color: var(--ms-ink);
+}
+.circle-view .cm-field:focus-within { outline: 2px solid var(--ms-primary); outline-offset: 1px; }
+.circle-view .cm-field textarea {
+  flex: 1 1 auto; min-width: 0; max-height: 5.4rem; margin: 0; padding: 11px 0; border: 0; resize: none;
+  background: none; color: inherit; font: inherit; font-size: 1rem; line-height: 1.375rem;
+}
+.circle-view .cm-field textarea::placeholder { color: var(--ms-ink-muted); }
+.circle-view .cm-field textarea:focus-visible { outline: none; }
+.circle-view .ms-item__actions .ms-talk-count { margin-left: var(--ms-space-3); font-size: .75rem; line-height: 1.125rem; }
+
+/* The app's message bar (#toast, app.js) while Circles is on screen: the snackbar's soft card, and a plain ✕ (no outlined
+   circle) that still has a 44 px target and its "Dismiss" name. Only the look changes; app.js draws and times it. */
+body:has(.circle-view) #toast {
+  gap: 4px; min-height: 48px; padding: 2px 2px 2px 16px; border: 0; border-radius: var(--ms-radius-lg);
+  background: var(--ms-surface); color: var(--ms-ink); box-shadow: var(--ms-shadow-hairline), var(--ms-shadow-pop); font-family: var(--ms-font-sans);
+}
+body:has(.circle-view) #toast p { margin: 0; font-size: .8125rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+body:has(.circle-view) #toast .btn {
+  flex: none; min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--ms-radius-full);
+  background: transparent; box-shadow: none; color: var(--ms-ink-muted); font-family: inherit; font-size: .8125rem; font-weight: 500;
+}
+body:has(.circle-view) #toast [data-act="toast-close"] { width: 44px; padding: 0; font-size: 1rem; }
+body:has(.circle-view) #toast .btn.primary { color: var(--ms-primary); }
+body:has(.circle-view) #toast .btn:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -2px; }
+@media (hover: hover) { body:has(.circle-view) #toast .btn:hover { background: var(--ms-chip); } }

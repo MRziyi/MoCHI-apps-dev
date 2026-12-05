@@ -1,0 +1,689 @@
+.app.community-on { max-width: 1160px; }
+.connections { width: 100%; max-width: 1120px; margin: 0 auto; padding: 12px 0 40px; }
+.cn-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+.cn-header h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: -.04em; }
+.cn-header p { margin: 6px 0 0; font-size: .875rem; }
+.cn-menu { position: relative; }
+.cn-menu > summary { cursor: pointer; list-style: none; padding: 12px; min-width: 44px; text-align: center; }
+.cn-menu > div { position: absolute; z-index: 20; right: 0; top: 44px; width: min(320px, 82vw); padding: 18px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--panel); box-shadow: 0 12px 32px #0003; }
+.cn-menu p, .cn-menu label { font-size: .875rem; line-height: 1.6; }
+.cn-menu details { margin-top: 16px; }
+.cn-menu summary { cursor: pointer; }
+.cn-name-row { display: flex; gap: 6px; align-items: center; }
+.cn-name-row .input { flex: 1; min-width: 0; }
+.cn-clear { min-width: 44px; min-height: 44px; flex: 0 0 auto; padding: 0; font-size: 1.25rem; line-height: 1; border-radius: 10px; }
+.cn-papers small, .cn-profile-list small { display: block; color: var(--muted); font-size: .875rem; margin-top: 4px; }
+#cn-status { color: var(--muted); font-size: .875rem; min-height: 22px; margin: 14px 0; }
+.cn-empty { border: 1px dashed var(--line-strong); border-radius: 24px; min-height: 340px; display: grid; align-content: center; justify-items: center; text-align: center; }
+.cn-empty h2 { font-size: 1.2rem; margin: 22px 0 0; }
+.cn-empty p { font-size: .875rem; }
+.cn-workspace { border: 1px solid var(--line); border-radius: 24px; overflow: hidden; background: var(--panel); }
+.cn-papers { border-top: 1px solid var(--line); padding: 20px; background: var(--bg); }
+.cn-papers header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.cn-papers h2 { margin: 6px 0 12px; font-size: 1.1rem; overflow-wrap: anywhere; }
+.cn-papers ul { padding: 0; margin: 0; list-style: none; }
+.cn-papers li { padding: 14px 0; border-top: 1px solid var(--line); line-height: 1.5; overflow-wrap: anywhere; }
+.cn-papers summary { min-height: 44px; padding-top: 12px; cursor: pointer; }
+.cn-profile-list { max-width: 640px; }
+.cn-profile-list > div { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cn-profile-list .btn { display: flex; align-items: start; flex-direction: column; text-align: left; padding: 12px; width: 100%; margin-bottom: 8px; }
+.cn-profile-list a { font-size: .875rem; }
+.connections :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.connections [hidden] { display: none !important; }
+@media (max-width: 680px) {
+  .cn-header { margin-bottom: 20px; }
+  .cn-empty { min-height: 260px; }
+  .cn-papers { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .connections * { scroll-behavior: auto; } }
+.cn-source { color: var(--muted); font-size: .875rem; margin: 12px 0; }
+
+
+/* Co-author path, drawn like the earlier Community network map (8fa21bf, 8d8b53e):
+   SVG viewBox fits the phone width; Fit / zoom / pan; initials in circles. */
+.cn-path-map { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cn-path-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.cn-path-fit, .cn-path-reset { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel-2); color: var(--text); cursor: pointer; }
+.cn-path-canvas { position: relative; width: 100%; max-height: min(70vh, 520px); background: var(--panel); border: 1px solid var(--line); border-radius: 24px; overflow: hidden; }
+.cn-path-svg { display: block; width: 100%; height: 100%; min-height: 200px; touch-action: none; }
+.cn-path-edge { fill: none; stroke: var(--line-strong); stroke-width: 2; }
+.cn-path-edge.is-selected { stroke: var(--accent); stroke-width: 3.5; }
+.cn-path-node { cursor: pointer; outline: none; }
+.cn-path-person { cursor: grab; }
+.cn-path-person.is-dragging, .cn-path-svg.is-node-dragging { cursor: grabbing; }
+.cn-path-svg.is-node-dragging { touch-action: none; }
+.cn-path-node text { font-family: inherit; pointer-events: none; }
+.cn-path-person .cn-path-in circle { fill: var(--bg); stroke: var(--line-strong); stroke-width: 1.6; }
+.cn-path-person.is-endpoint .cn-path-in circle { stroke: var(--accent); stroke-width: 2.4; }
+.cn-path-person.is-saved .cn-path-in circle { stroke-width: 2.2; fill: color-mix(in srgb, var(--accent) 16%, var(--bg)); }
+.cn-path-person.is-open .cn-path-in circle { stroke-width: 3; }
+.cn-path-person .cn-path-in text { fill: var(--text); font-size: 12.5px; font-weight: 700; }
+.cn-path-remove { cursor: pointer; }
+.cn-path-remove-hit { fill: transparent; stroke: none; }
+.cn-path-remove-disc { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.5; }
+.cn-path-remove-x { fill: var(--text); font-size: 14px; font-weight: 700; pointer-events: none; }
+.cn-path-node:focus-visible .cn-path-in circle, .cn-path-paper:focus-visible circle { stroke: var(--focus); stroke-width: 3.5; }
+.cn-path-paper { cursor: pointer; }
+.cn-path-paper circle, .cn-path-pill { fill: var(--panel-2); stroke: var(--line-strong); stroke-width: 1.2; }
+.cn-path-paper.is-selected circle, .cn-path-paper.is-selected .cn-path-pill { stroke: var(--accent); stroke-width: 2.2; }
+.cn-path-hit { fill: none; pointer-events: all; }
+.cn-path-paper text { fill: var(--text); font-size: 13px; font-weight: 700; pointer-events: none; }
+.cn-path-paper.has-keywords text { font-size: 13px; }
+.cn-path-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel-2); overflow: hidden; }
+.cn-path-zoom-btn { width: 44px; height: 44px; border: 0; background: none; color: var(--text); font-size: 1.25rem; cursor: pointer; }
+.cn-path-zoom-btn + .cn-path-zoom-btn { border-left: 1px solid var(--line-strong); }
+.cn-person-sheet { margin: 12px 12px 16px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--panel-2); display: flex; flex-direction: column; gap: 10px; }
+.cn-person-sheet header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cn-person-sheet h2 { font-size: 1.05rem; margin: 0; }
+.cn-sheet-papers { list-style: none; margin: 0; padding: 0; }
+.cn-sheet-papers li { padding: 10px 0; border-top: 1px solid var(--line); line-height: 1.45; }
+.cn-sheet-papers small { display: block; color: var(--muted); font-size: .875rem; margin-top: 4px; }
+.cn-sheet-session { color: var(--muted); font-size: .875rem; margin: 0; }
+
+
+/* The From → To result bar (a saved path reopened by searching again) keeps the link colour on its left edge. */
+.connections { --lens-path: var(--link); }
+.connections [data-lens="path"] { --lens: var(--lens-path); --lens-shape: "↔"; }
+
+.cn-listing[data-listing="not-listed"], .cn-listing[data-listing="unknown"] { font-weight: 600; color: var(--text); }
+
+
+/* Save connection toggle + the From → To result bar */
+.cn-pair-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line-strong); border-left: 5px solid var(--lens); border-radius: 14px; background: var(--panel); }
+.cn-pair-bar > div { min-width: 0; }
+.cn-pair-bar strong { display: block; overflow-wrap: anywhere; }
+.cn-pair-bar small { display: block; color: var(--muted); font-size: .8125rem; margin-top: 2px; }
+
+/* Saved connections: where they live and how to reopen them */
+.cn-saved { margin: 14px 0 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.cn-saved > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 14px; font-weight: 700; }
+.cn-saved > summary::-webkit-details-marker { display: none; }
+.cn-saved > summary::after { content: '▾'; color: var(--muted); margin-left: 8px; }
+.cn-saved[open] > summary::after { content: '▴'; }
+.cn-saved > summary > span:first-child { flex: 1; }
+.cn-saved-count { min-width: 26px; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); font-size: .8125rem; text-align: center; }
+.cn-saved > p { margin: 0 14px 14px; font-size: .875rem; }
+.cn-saved ul { list-style: none; margin: 0; padding: 0 8px 8px; }
+.cn-saved-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 6px; border-top: 1px solid var(--line); }
+.cn-saved-who { min-width: 0; flex: 1 1 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.cn-saved-who strong { overflow-wrap: anywhere; }
+.cn-saved-who small { color: var(--muted); font-size: .8125rem; }
+.cn-saved-actions { display: flex; gap: 6px; }
+.cn-saved-actions .btn { min-height: 44px; }
+@media (max-width: 420px) {
+  .cn-pair-bar { flex-direction: column; align-items: stretch; }
+}
+
+.cn-pair-bar { position: relative; margin-top: 0; padding-right: 14px; border-top-right-radius: 0; }
+@media (max-width: 420px) { .cn-pair-bar { flex-direction: row; align-items: center; } }
+
+/* Issue #182: multi-name hint, smart name-or-topic input, graph note, papers, reading list. */
+.cn-graph-note, .cn-saved-hint { margin: 8px 2px 0; font-size: .8125rem; color: var(--muted); line-height: 1.45; }
+.cn-graph-note { margin: 0 2px 8px; }
+.cn-papers li, .cn-sheet-papers li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 0; min-height: 44px; }
+.cn-paper-title { font-weight: 700; overflow-wrap: anywhere; }
+a.cn-paper-title { color: inherit; text-decoration: underline; text-underline-offset: 2px; min-height: 44px; display: inline-flex; align-items: center; }
+.cn-paper-save { min-height: 44px; min-width: 44px; }
+.cn-reading { margin: 0 0 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); padding: 4px 14px 10px; }
+.cn-reading summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 700; }
+.cn-reading-count { min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); }
+.cn-reading-list { list-style: none; margin: 0; padding: 0; }
+.cn-reading-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); min-height: 44px; }
+.cn-reading-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cn-reading-title { overflow-wrap: anywhere; font-weight: 700; color: inherit; }
+a.cn-reading-title { text-decoration: underline; text-underline-offset: 2px; }
+.cn-reading-body small { color: var(--muted); font-size: .8125rem; }
+.cn-reading-item .btn { min-height: 44px; flex: 0 0 auto; }
+.cn-path-person.is-expanded .cn-path-in circle { stroke: var(--accent); stroke-width: 2.2; }
+
+/* ── Connections redesign (default state, "Connections default" mockup). ──
+   Scoped to .connections; the bottom nav and the top bar are untouched.
+   Tokens fall back to the app theme (dark, high contrast); light theme gets the mockup's lavender palette. */
+.connections {
+  --cn-pri: var(--accent); --cn-on-pri: var(--accent-ink); --cn-pri-soft: var(--panel-2); --cn-pri-ink: var(--text);
+  --cn-ink: var(--text); --cn-muted: var(--muted); --cn-faint: var(--muted); --cn-fill: var(--panel); --cn-hover: var(--panel-2);
+  --cn-line: var(--line); --cn-chip: var(--panel-2); --cn-slate: var(--muted); --cn-surface: var(--bg);
+  --cn-shadow: 0 1px 2px #0002, 0 8px 24px #0003;
+  --cn-i-path: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='5.5' cy='18.5' r='2.5'/%3E%3Ccircle cx='18.5' cy='5.5' r='2.5'/%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' d='M7.5 17h6a3 3 0 000-6h-3a3 3 0 010-6h5.5'/%3E%3C/svg%3E");
+  --cn-i-books: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round' d='M8 3.5h10a1 1 0 011 1V20l-6-3-6 3V4.5a1 1 0 011-1z'/%3E%3Cpath fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' d='M4.5 7v13.5l3-1.5'/%3E%3C/svg%3E");
+  --cn-i-more: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='6' cy='12' r='1.9'/%3E%3Ccircle cx='12' cy='12' r='1.9'/%3E%3Ccircle cx='18' cy='12' r='1.9'/%3E%3C/svg%3E");
+  --cn-i-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+  color: var(--cn-ink);
+}
+:root[data-theme="light"]:not(.high-contrast) .connections {
+  --cn-pri: #B05E34; --cn-on-pri: #FFFFFF; --cn-pri-soft: #FCEDE3; --cn-pri-ink: #7A3D1D;
+  --cn-ink: #1F2A44; --cn-muted: #5C6375; --cn-faint: #ABA9AE; --cn-fill: #F7F3EF; --cn-hover: #FBF8F5;
+  --cn-line: #F1ECE7; --cn-chip: #F5F0EB; --cn-slate: #4D6A96; --cn-surface: #FFFFFF;
+  --cn-shadow: 0 1px 2px rgba(31,42,68,.06), 0 8px 24px rgba(31,42,68,.10);
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"]:not(.high-contrast) .connections {
+    --cn-pri: #B05E34; --cn-on-pri: #FFFFFF; --cn-pri-soft: #FCEDE3; --cn-pri-ink: #7A3D1D;
+    --cn-ink: #1F2A44; --cn-muted: #5C6375; --cn-faint: #ABA9AE; --cn-fill: #F7F3EF; --cn-hover: #FBF8F5;
+    --cn-line: #F1ECE7; --cn-chip: #F5F0EB; --cn-slate: #4D6A96; --cn-surface: #FFFFFF;
+    --cn-shadow: 0 1px 2px rgba(31,42,68,.06), 0 8px 24px rgba(31,42,68,.10);
+  }
+}
+/* One helper: an icon drawn in currentColor from a mask. */
+.connections .cn-saved > summary::before, .connections .cn-reading > summary::before,
+.connections .cn-saved > summary::after, .connections .cn-reading > summary::after, .connections .cn-menu > summary::before {
+  content: ''; flex: none; display: inline-block; width: 20px; height: 20px; background: currentColor;
+  -webkit-mask: var(--cn-i) center / contain no-repeat; mask: var(--cn-i) center / contain no-repeat;
+}
+
+/* Header */
+.connections { padding-top: 0; }
+.connections .cn-header { align-items: flex-start; gap: 8px; margin: 0; padding: 16px 0 12px; }
+.connections .cn-header h1 { font-family: inherit; font-size: 1.25rem; line-height: 1.25; font-weight: 500; letter-spacing: -.1px; color: var(--cn-ink); }
+.connections .cn-menu > summary { width: 44px; height: 44px; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--cn-muted); font-size: 0; }
+.connections .cn-menu > summary::-webkit-details-marker { display: none; }
+.connections .cn-menu > summary::before { --cn-i: var(--cn-i-more); }
+.connections .cn-menu > summary:hover, .connections .cn-menu[open] > summary { background: var(--cn-fill); }
+.connections .cn-menu > div { top: 48px; width: min(280px, calc(100vw - 32px)); padding: 6px; border: 0; border-radius: 16px; background: var(--cn-surface); box-shadow: var(--cn-shadow), 0 12px 32px rgba(31,42,68,.14); }
+.connections .cn-menu > div > .btn { width: 100%; min-height: 44px; justify-content: flex-start; border: 0; border-radius: 10px; background: transparent; color: var(--cn-ink); font-size: .875rem; font-weight: 400; padding: 0 10px; box-shadow: none; }
+.connections .cn-menu > div > .btn:not(:disabled):hover { background: var(--cn-hover); }
+.connections .cn-menu > div > .btn:disabled { color: var(--cn-faint); opacity: 1; }
+.connections .cn-menu details { margin: 4px 0 0; padding: 0 10px 6px; border-top: 1px solid var(--cn-line); }
+.connections .cn-menu details > summary { min-height: 44px; display: flex; align-items: center; font-size: .875rem; color: var(--cn-ink); }
+.connections .cn-menu p, .connections .cn-menu label { font-size: .8125rem; line-height: 20px; color: var(--cn-muted); }
+
+/* The one input: a filled field with the Find (search) icon first, ✕ to clear */
+.connections .cn-name-row { gap: 0; min-height: 48px; padding: 0 2px; border-radius: 12px; background: var(--cn-fill); box-shadow: inset 0 0 0 1px transparent; color: var(--cn-faint); }
+.connections .cn-name-row:focus-within { background: var(--cn-surface); box-shadow: inset 0 0 0 1.5px var(--cn-pri); }
+.connections .cn-name-row .input::placeholder { color: var(--cn-muted); opacity: 1; }
+.connections .cn-name-row .input:focus, .connections .cn-name-row .input:focus-visible { outline: none; }
+.connections .cn-name-row .cn-clear { min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--cn-muted); font-size: 1.25rem; }
+.connections .cn-name-row .cn-clear:hover { background: var(--cn-hover); }
+.connections #cn-status { margin: 10px 0 0; min-height: 0; font-size: .75rem; color: var(--cn-muted); }
+.connections #cn-status:empty { margin: 0; }
+/* A result count once the result is on screen: still in the live region (announced), not shown. */
+.connections #cn-status.is-quiet:not(.is-busy) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Empty / message states: no dashed box */
+.connections .cn-empty { min-height: 0; padding: 8px 12px 20px; border: 0; border-radius: 0; }
+.connections .cn-empty h2 { margin: 0; font-size: 1rem; line-height: 24px; font-weight: 500; color: var(--cn-ink); }
+.connections .cn-empty p { margin: 4px 0 0; font-size: .8125rem; line-height: 20px; color: var(--cn-muted); }
+
+/* Saved connections + Reading list: divider rows at the foot of the page */
+.connections .cn-folds { margin-top: 18px; }
+.connections .cn-folds:not(:has(details)) { display: none; }
+.connections .cn-saved, .connections .cn-reading { margin: 0; padding: 0; border: 0; border-top: 1px solid var(--cn-line); border-radius: 0; background: transparent; }
+.connections #cn-reading-host .cn-reading { border-bottom: 1px solid var(--cn-line); }
+.connections .cn-saved > summary, .connections .cn-reading > summary { list-style: none; display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: 48px; padding: 0; font-size: .875rem; font-weight: 500; color: var(--cn-ink); }
+.connections .cn-reading > summary::-webkit-details-marker { display: none; }
+.connections .cn-saved > summary > span:first-child, .connections .cn-reading > summary > span:first-child { flex: 1; }
+.connections .cn-saved > summary::before { --cn-i: var(--cn-i-path); color: var(--cn-pri); }
+.connections .cn-reading > summary::before { --cn-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.5 3.5h11v17l-5.5-4-5.5 4z' stroke-linejoin='round'/%3E%3C/svg%3E"); color: var(--cn-pri); }
+.connections .cn-saved > summary::after, .connections .cn-reading > summary::after { --cn-i: var(--cn-i-down); margin: 0; color: var(--cn-faint); transition: transform .16s; }
+.connections .cn-saved[open] > summary::after, .connections .cn-reading[open] > summary::after { content: ''; transform: rotate(180deg); }
+.connections .cn-saved-count, .connections .cn-reading-count { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--cn-chip); color: var(--cn-muted); font-size: .6875rem; font-weight: 500; }
+.connections .cn-saved > p, .connections .cn-reading > p { margin: 0 0 12px 28px; font-size: .8125rem; line-height: 20px; color: var(--cn-muted); }
+.connections .cn-saved ul, .connections .cn-reading-list { padding: 0 0 8px 28px; }
+.connections .cn-saved-row, .connections .cn-reading-item { padding: 8px 0; border-top-color: var(--cn-line); }
+@media (prefers-reduced-motion: reduce) { .connections .cn-saved > summary::after, .connections .cn-reading > summary::after { transition: none; } }
+@media (min-width: 681px) { .connections .cn-form > #cn-find { width: auto; padding: 0 20px; } }
+
+/* ── Connections redesign, part 2: name suggestions, options menu, recommendation cards, path map. ──
+   Mockup: "Connections" canvas (default / name suggestions / recommendations / options menu / path map). */
+.connections .cn-ic { flex: none; display: block; }
+.connections .cn-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Name suggestions: initials, name with the typed part in bold, affiliation */
+
+/* Options menu */
+.connections .cn-menu > div { width: min(260px, calc(100vw - 32px)); }
+.connections .cn-menu > div > .cn-mi { gap: 10px; }
+.connections .cn-mi .cn-ic { color: var(--cn-muted); }
+.connections .cn-mi:disabled .cn-ic { color: var(--cn-faint); opacity: .6; }
+.connections .cn-menu-sep { height: 1px; margin: 4px 6px; border: 0; background: var(--cn-line); }
+.connections .cn-menu details.cn-about { margin: 0; padding: 0; border: 0; }
+.connections .cn-about > summary { list-style: none; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 10px; cursor: pointer; }
+.connections .cn-about > summary::-webkit-details-marker { display: none; }
+.connections .cn-about > summary:hover { background: var(--cn-hover); }
+.connections .cn-about > summary > span { flex: 1; }
+.connections .cn-about > summary .cn-ic { color: var(--cn-muted); }
+.connections .cn-about[open] > summary .cn-ic:last-child { transform: rotate(180deg); }
+.connections .cn-about-body { display: flex; flex-direction: column; gap: 8px; padding: 2px 10px 8px 39px; }
+.connections .cn-about-body p { display: block; margin: 0; font-size: .75rem; line-height: 18px; color: var(--cn-muted); }
+.connections .cn-about-body p .cn-ic { display: inline-block; vertical-align: -3px; margin-right: 4px; }
+.connections .cn-about-body label { display: block; margin-top: 2px; font-size: .75rem; line-height: 18px; font-weight: 500; color: var(--cn-muted); }
+.connections .cn-about-body .cn-key-row { display: flex; align-items: center; gap: 2px; width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 0; padding-right: 2px; border-radius: 10px; background: var(--cn-fill); }
+.connections .cn-about-body .cn-key-row .input { flex: 1; min-width: 0; width: auto; min-height: 44px; margin: 0; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; font-size: 1rem; color: var(--cn-ink); }
+.connections .cn-about-body .cn-key-row .cn-clear { min-width: 44px; min-height: 44px; flex: none; border: 0; border-radius: 50%; background: transparent; color: var(--cn-muted); font-size: 1.25rem; }
+.connections .cn-about-body .cn-key-row .cn-clear:hover { background: var(--cn-hover); }
+.connections .cn-about-body .cn-about-note { color: var(--cn-muted); }
+
+.connections .cn-star { flex: none; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; min-width: 44px; margin: -12px -6px -12px 0; padding: 0 6px; border: 0; background: transparent; color: var(--cn-muted); font: inherit; font-size: .6875rem; cursor: pointer; }
+.connections .cn-star .cn-ic { color: var(--cn-faint); }
+.connections .cn-star.is-saved .cn-ic { color: var(--saved-line, var(--saved, var(--lens, var(--cn-pri)))); }
+
+/* Path map: header, path chips, map, legend, numbered paths */
+.connections #cn-results { padding-top: 0; }
+.connections .cn-pair-bar { align-items: center; margin: 18px 0 8px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.connections .cn-pair-bar strong { font-size: .9375rem; line-height: 22px; font-weight: 500; color: var(--cn-ink); overflow-wrap: anywhere; }
+.connections .cn-pair-bar small { display: flex; align-items: center; gap: 4px; font-size: .75rem; line-height: 18px; color: var(--cn-muted); }
+.connections .cn-pair-bar .cn-star { margin: 0; font-size: .75rem; }
+.connections .cn-pair-bar .cn-star.is-saved .cn-ic { color: var(--saved-line, var(--saved)); }
+.connections .cn-path-chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 8px; scrollbar-width: none; }
+.connections .cn-path-chips::-webkit-scrollbar { display: none; }
+.connections .cn-chip { flex: none; min-width: 44px; height: 28px; padding: 0 11px; border: 0; border-radius: 14px; background: var(--cn-chip); color: var(--cn-muted); font: inherit; font-size: .75rem; cursor: pointer; position: relative; }
+.connections .cn-chip::after { content: ''; position: absolute; inset: -8px 0; }
+.connections .cn-chip[aria-pressed="true"] { background: var(--cn-pri-soft); color: var(--cn-pri-ink); font-weight: 500; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cn-pri) 30%, transparent); }
+.connections .cn-workspace { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.connections .cn-path-map { position: relative; gap: 0; }
+.connections .cn-path-toolbar { display: none; }
+.connections .cn-path-reset { min-height: 44px; padding: 0 8px; border: 0; border-radius: 18px; background: transparent; color: var(--cn-muted); font-size: .75rem; font-weight: 500; }
+.connections .cn-path-reset svg { width: 17px; height: 17px; }
+.connections .cn-path-canvas { height: 440px; max-height: none; border: 0; border-radius: 16px; background-color: var(--cn-surface); background-image: radial-gradient(color-mix(in srgb, var(--cn-faint) 45%, transparent) 1px, transparent 1px); background-size: 16px 16px; box-shadow: inset 0 0 0 1px var(--cn-line); }
+:root[data-theme="light"]:not(.high-contrast) .connections .cn-path-canvas { background-color: #FBF8F5; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"]:not(.high-contrast) .connections .cn-path-canvas { background-color: #FBF8F5; } }
+.connections .cn-path-svg { height: 100%; }
+/* Path switch on the map (top left, clear of the zoom column): the map is the centre (Yun, 2026-12-02). */
+.connections .cn-path-overlay { position: absolute; left: 10px; top: 10px; right: 64px; z-index: 1; pointer-events: none; }
+.connections .cn-path-overlay .cn-path-chips { flex-wrap: wrap; overflow: visible; margin: 0; gap: 6px; pointer-events: auto; width: fit-content; max-width: 100%; }
+.connections .cn-path-overlay .cn-chip { box-shadow: 0 1px 2px rgba(31,42,68,.06), 0 2px 8px rgba(31,42,68,.08); }
+.connections .cn-path-overlay .cn-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cn-pri) 30%, transparent), 0 2px 8px rgba(31,42,68,.08); }
+.connections .cn-path-zoom { top: 10px; right: 10px; bottom: auto; flex-direction: column; border: 0; border-radius: 12px; background: var(--cn-surface); box-shadow: 0 1px 2px rgba(31,42,68,.06), 0 4px 12px rgba(31,42,68,.08); }
+.connections .cn-path-zoom-btn, .connections .cn-path-zoom .cn-path-fit { width: 44px; height: 44px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--cn-ink); font-size: 1.25rem; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.connections .cn-path-zoom-btn + .cn-path-zoom-btn { border-left: 0; }
+.connections .cn-path-zoom .cn-path-fit { border-top: 1px solid var(--cn-line); }
+.connections .cn-path-zoom .cn-path-fit svg { width: 18px; height: 18px; }
+/* nodes, links, paper pills */
+.connections .cn-path-edge { stroke: color-mix(in srgb, var(--cn-pri) 45%, var(--cn-line)); stroke-width: 1.4; transition: opacity .16s; }
+.connections .cn-path-edge.is-on, .connections .cn-path-edge.is-selected { stroke: var(--cn-pri); stroke-width: 2; }
+.connections .cn-path-person .cn-path-in circle { fill: var(--cn-surface); stroke: color-mix(in srgb, var(--cn-pri) 30%, var(--cn-line)); stroke-width: 1.2; }
+.connections .cn-path-person .cn-path-in text { fill: var(--cn-muted); font-size: 11px; font-weight: 500; }
+.connections .cn-path-person.is-endpoint .cn-path-in circle { fill: var(--cn-pri); stroke: color-mix(in srgb, var(--cn-pri) 16%, transparent); stroke-width: 12; paint-order: stroke; }
+.connections .cn-path-person.is-endpoint .cn-path-in text { fill: var(--cn-on-pri); font-size: 13px; font-weight: 700; }
+.connections .cn-path-person.is-saved .cn-path-in circle { stroke: var(--cn-pri); stroke-width: 2; }
+.connections .cn-path-person.is-open .cn-path-in circle { stroke: var(--cn-pri); stroke-width: 3; }
+.connections .cn-path-name { fill: var(--cn-muted); font-size: 10.5px; font-weight: 500; pointer-events: none; paint-order: stroke; stroke: var(--cn-surface); stroke-width: 3px; stroke-linejoin: round; }
+.connections .cn-path-person.is-endpoint .cn-path-name { fill: var(--cn-ink); font-size: 11.5px; font-weight: 700; }
+.connections .cn-path-paper circle, .connections .cn-path-pill { fill: var(--cn-surface); stroke: color-mix(in srgb, var(--cn-slate) 35%, var(--cn-line)); stroke-width: 1; }
+.connections .cn-path-paper text { fill: var(--cn-slate); font-size: 11px; font-weight: 500; }
+.connections .cn-path-doc { stroke: var(--cn-slate); stroke-width: 1.1; stroke-linejoin: round; }
+.connections .cn-path-paper.is-selected .cn-path-pill { stroke: var(--cn-pri); stroke-width: 2; }
+.connections .is-dim { opacity: .25; }
+.connections .cn-path-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 2px 0; font-size: .75rem; line-height: 18px; color: var(--cn-muted); }
+.connections .cn-path-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.connections .cn-path-legend i { display: inline-block; }
+.connections .cn-path-legend .k-end { width: 12px; height: 12px; border-radius: 6px; background: var(--cn-pri); }
+.connections .cn-path-legend .k-mid { width: 11px; height: 11px; border-radius: 6px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cn-pri) 30%, var(--cn-line)); }
+.connections .cn-path-legend .k-saved { width: 12px; height: 12px; border-radius: 6px; background: var(--saved); box-shadow: inset 0 0 0 1.5px var(--saved-line, var(--saved)); }
+.connections .cn-path-legend .k-paper { width: 14px; height: 9px; border-radius: 3px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cn-slate) 35%, var(--cn-line)); }
+/* Person and paper details: sheet style (grab bar, rounded top, soft shadow) */
+.connections .cn-person-sheet, .connections .cn-papers { position: relative; margin: 12px 0 0; padding: 22px 16px 18px; border: 0; border-radius: 20px; background: var(--cn-surface); box-shadow: 0 -1px 0 var(--cn-line), 0 8px 28px rgba(31,42,68,.10); }
+.connections .cn-person-sheet::before, .connections .cn-papers::before { content: ''; position: absolute; top: 8px; left: 50%; width: 32px; height: 4px; margin-left: -16px; border-radius: 2px; background: var(--cn-line-strong, #E5DDD5); }
+.connections .cn-person-sheet h2, .connections .cn-papers h2 { margin: 0; font-size: 1rem; line-height: 22px; font-weight: 500; color: var(--cn-ink); }
+.connections .cn-person-sheet header .btn, .connections .cn-papers header .btn { width: 44px; height: 44px; min-width: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--cn-muted); font-size: 1.25rem; }
+.connections .cn-sheet-actions .btn, .connections .cn-paper-save { min-height: 36px; border: 0; border-radius: 18px; padding: 0 14px; font-size: .75rem; font-weight: 500; background: var(--cn-pri-soft); color: var(--cn-pri-ink); }
+.connections .cn-sheet-actions .btn + .btn { background: var(--cn-surface); color: var(--cn-ink); box-shadow: inset 0 0 0 1px var(--cn-line-strong, #E5DDD5); }
+.connections .cn-sheet-papers li, .connections .cn-papers li { border-top-color: var(--cn-line); }
+.connections .cn-papers small, .connections .cn-sheet-papers small, .connections .cn-source { color: var(--cn-muted); font-size: .75rem; }
+/* "No path" and other notes: a soft info box (mockup) */
+.connections .cn-empty { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--cn-hover); text-align: left; justify-items: start; }
+.connections .cn-empty h2 { font-size: .875rem; }
+.connections { --cn-line-strong: var(--line-strong); }
+:root[data-theme="light"]:not(.high-contrast) .connections { --cn-line-strong: #E5DDD5; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"]:not(.high-contrast) .connections { --cn-line-strong: #E5DDD5; } }
+
+.connections .cn-pair-bar > div { flex: 1; min-width: 0; }
+.connections .cn-head-reset { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 18px; background: transparent; color: var(--cn-muted); font: inherit; font-size: .75rem; font-weight: 500; cursor: pointer; }
+.connections .cn-head-reset:hover { background: var(--cn-hover); }
+.connections .cn-path-svg .cn-pp-full { display: none; }
+.connections .cn-path-svg.is-detail .cn-pp-full { display: inline; }
+.connections .cn-path-svg.is-detail .cn-path-paper.has-keywords .cn-pp-compact { display: none; }
+.connections .cn-path-svg.is-one-path .cn-path-paper.is-on.has-keywords .cn-pp-full { display: inline; }
+.connections .cn-path-svg.is-one-path .cn-path-paper.is-on.has-keywords .cn-pp-compact { display: none; }
+.connections .cn-path-pill-n + .cn-path-doc + text, .connections .cn-pp-compact text { font-size: 11px; }
+
+.connections .cn-person-sheet header { align-items: center; gap: 12px; }
+.connections .cn-person-sheet header h2 { flex: 1; min-width: 0; }
+.connections .cn-sheet-av { width: 44px; height: 44px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--cn-fill); color: var(--cn-muted); font-size: .875rem; font-weight: 700; }
+.connections .cn-sheet-session { padding-left: 56px; font-size: .75rem; color: var(--cn-muted); }
+.connections .cn-person-sheet .cn-paper-title, .connections .cn-papers .cn-paper-title { font-size: .875rem; line-height: 20px; font-weight: 500; color: var(--cn-ink); text-decoration-thickness: 1px; text-decoration-color: var(--cn-faint); }
+
+/* The press ring drawn in each person node stays hidden here (no long-press on this page).
+   Selector carries .cn-path-in circle so it outranks the node rules (.cn-path-person .cn-path-in circle), which would
+   otherwise paint this ring white-filled and grey (and solid purple on an endpoint). */
+.connections .cn-path-person .cn-path-in circle.cn-path-press { fill: none; stroke: var(--cn-pri); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; pointer-events: none; paint-order: normal; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cn-pri) 55%, transparent)); }
+
+/* Loading: a spinner before the status line while a search runs. */
+.connections #cn-status .cn-retry { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; margin: -12px 0; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: var(--cn-pri); font: inherit; font-size: inherit; font-weight: 500; cursor: pointer; }
+.connections #cn-status .cn-retry:hover { background: var(--cn-hover); }
+.connections #cn-status.is-busy { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.connections #cn-status.is-busy::before { content: ''; flex: none; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--cn-pri); border-right-color: transparent; border-radius: 50%; animation: cn-spin .8s linear infinite; }
+@keyframes cn-spin { to { transform: rotate(360deg); } }
+/* Reduced motion: keep a slow turn so "still working" stays visible (a static ring reads as stuck). */
+@media (prefers-reduced-motion: reduce) { .connections #cn-status.is-busy::before { animation: none; } }
+:root.reduce-motion .connections #cn-status.is-busy::before { animation: none; }
+
+/* From's direct co-authors: a lighter purple than From/To, so "one step from you" reads at a glance. */
+.connections { --cn-direct: color-mix(in srgb, var(--cn-pri) 35%, var(--cn-surface)); --cn-direct-line: color-mix(in srgb, var(--cn-pri) 70%, var(--cn-surface)); }
+:root[data-theme="light"]:not(.high-contrast) .connections { --cn-direct: #FADFCE; --cn-direct-line: #D8946B; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"]:not(.high-contrast) .connections { --cn-direct: #FADFCE; --cn-direct-line: #D8946B; } }
+
+/* Paper rows: the save toggle is a bookmark in the row's bottom-right corner (44px target). */
+.connections .cn-sheet-papers li, .connections .cn-papers li { position: relative; padding-right: 48px; }
+.connections .cn-paper-mark { position: absolute; right: -6px; bottom: 2px; width: 44px; height: 44px; min-width: 0; min-height: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: var(--cn-muted); cursor: pointer; }
+.connections .cn-paper-mark:hover { background: var(--cn-hover); }
+.connections .cn-paper-mark.is-saved { color: var(--cn-pri); }
+
+/* ── Saved state everywhere (#248, #249, #232) ── */
+/* Save all with some paths saved: still outlined; the star takes the saved colour and the line above says "n saved". */
+.connections .cn-pair-bar .cn-save-all.is-some .cn-ic { color: var(--saved-line, var(--saved)); }
+
+/* Map: a saved researcher gets a star badge and a saved-colour ring; both people on an edge with a saved paper get a
+   small bookmark badge; that edge's paper chip gets a bookmark badge. Shapes as well as colour; names say it too. */
+.connections .cn-mark { display: none; pointer-events: none; }
+.connections .cn-path-person.is-saved .cn-mark-saved, .connections .cn-path-person.has-saved-paper .cn-mark-paper,
+.connections .cn-path-paper.has-saved .cn-mark-chip { display: inline; }
+.connections .cn-mark-saved .cn-mark-disc, .connections .cn-mark-chip .cn-mark-disc { fill: var(--saved); stroke: var(--saved-line, var(--cn-surface)); stroke-width: 1.5; }
+.connections .cn-mark-saved .cn-mark-glyph, .connections .cn-mark-chip .cn-mark-glyph { fill: var(--saved-ink); }
+.connections .cn-mark-paper .cn-mark-disc { fill: var(--cn-surface); stroke: var(--cn-slate); stroke-width: 1.2; }
+.connections .cn-mark-paper .cn-mark-glyph { fill: var(--cn-slate); }
+/* A saved person turns blue (the Saved colour in the key), searched people included: fill, ring and initials. */
+.connections .cn-path-person.is-saved .cn-path-in circle:not(.cn-path-press) { fill: var(--saved); stroke: var(--saved-line, var(--saved)); stroke-width: 2.5; }
+.connections .cn-path-person.is-saved.is-endpoint .cn-path-in circle:not(.cn-path-press) { stroke: color-mix(in srgb, var(--saved-line, var(--saved)) 22%, transparent); stroke-width: 12; }
+.connections .cn-path-person.is-saved .cn-path-in text { fill: var(--saved-ink); }
+.connections .cn-path-person.is-saved.is-open:not(.is-endpoint) .cn-path-in circle:not(.cn-path-press) { stroke-width: 3.5; }
+.connections .cn-path-paper.has-saved:not(.is-selected) .cn-path-pill { stroke: var(--saved-line, var(--saved)); stroke-width: 1.6; }
+
+/* Saved researchers' avatars */
+.connections .cn-people-av { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--saved); color: var(--saved-ink); box-shadow: inset 0 0 0 2px var(--saved-line, var(--saved)); font-size: .8125rem; font-weight: 700; }
+
+/* "Saved researchers" fold: same pattern as Saved connections, with a person icon. */
+.connections .cn-people > summary::before { --cn-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.13L12 16.9l-5.5 2.88 1.05-6.13L3.1 9.3l6.15-.9z' stroke-linejoin='round'/%3E%3C/svg%3E"); color: var(--saved-line, var(--saved)); }
+.connections .cn-people-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.connections .cn-people-av-sm { width: 28px; height: 28px; font-size: .6875rem; box-shadow: inset 0 0 0 1.5px var(--saved-line, var(--saved)); }
+.connections .cn-people .cn-saved-actions { flex-wrap: wrap; }
+
+/* Saved colour on this page: baby blue, two-tone (Yun, 2026-12-02). Baby blue alone is ~1.6:1 on the light canvas, so
+   every saved mark is a baby-blue fill (--saved) outlined in a deeper blue (--saved-line); glyphs on the fill use
+   --saved-ink. High-contrast themes keep the app's values (rules fall back to --saved). Contrast (checked): light line
+   #2F7FB8 is 4.09:1 on the #FBF8F5 canvas, 4.33:1 on white; dark line #5AB0E6 is 7.5:1 on #001830, 6.08:1 on #13294B;
+   ink #0B2A44 is 8.75:1 on #8FD0F5 and 9.41:1 on #9AD7F8. */
+:root:not(.high-contrast) .connections { --saved: #9AD7F8; --saved-line: #5AB0E6; --saved-ink: #0B2A44; }
+:root[data-theme="light"]:not(.high-contrast) .connections { --saved: #8FD0F5; --saved-line: #2F7FB8; --saved-ink: #0B2A44; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"]:not(.high-contrast) .connections { --saved: #8FD0F5; --saved-line: #2F7FB8; --saved-ink: #0B2A44; } }
+/* Filled stars: baby-blue fill inside the --saved-line outline (the icon's stroke is currentColor). */
+.connections .cn-star.is-saved .cn-ic path, .connections .cn-sheet-star.is-saved .cn-ic path { fill: var(--saved); }
+
+/* A person or a link opens as a card floating on the map's left side (Yun, 2026-12-02), on phones too: below the path
+   chips, scrolling inside itself, clear of the zoom column. The map pans so the person opened stays visible beside it
+   (revealBesideCard). The canvas is 440px tall; the chips strip is 52px. */
+.connections .cn-workspace { position: relative; --cn-card-top: 10px; }
+.connections .cn-workspace:has(.cn-path-overlay) { --cn-card-top: 56px; }
+.connections .cn-workspace > .cn-papers:not([hidden]), .connections #cn-sheet-host > .cn-person-sheet { position: absolute; z-index: 2; left: 8px; top: var(--cn-card-top); width: min(240px, 62%); max-height: calc(440px - var(--cn-card-top) - 8px); overflow-y: auto; margin: 0; padding: 4px 12px 12px; box-sizing: border-box; overscroll-behavior: contain; border-radius: 16px; }
+.connections .cn-workspace > .cn-papers:not([hidden]), .connections #cn-sheet-host > .cn-person-sheet { background: var(--cn-surface); }
+.connections .cn-workspace > .cn-papers::before, .connections #cn-sheet-host > .cn-person-sheet::before { content: none; }
+.connections .cn-person-sheet { gap: 8px; }
+.connections .cn-person-sheet header { flex-wrap: wrap; gap: 0 8px; margin-right: -8px; }
+.connections .cn-person-sheet .cn-sheet-av { width: 32px; height: 32px; font-size: .75rem; }
+.connections .cn-sheet-tools { order: 1; display: flex; margin-left: auto; }
+.connections .cn-person-sheet header h2 { order: 2; flex: 1 1 100%; font-size: .9375rem; overflow-wrap: anywhere; }
+.connections .cn-person-sheet .cn-sheet-session { padding-left: 0; margin: 0; }
+.connections .cn-sheet-icon .cn-ic { color: var(--cn-muted); }
+.connections .cn-sheet-star.is-saved .cn-ic { color: var(--saved-line, var(--saved)); }
+.connections .cn-sheet-why { margin: 0; font-size: .75rem; line-height: 18px; color: var(--cn-muted); overflow-wrap: anywhere; }
+.connections .cn-papers header .btn { flex: none; margin-right: -8px; }
+@media (min-width: 768px) {
+  .connections .cn-workspace > .cn-papers:not([hidden]), .connections #cn-sheet-host > .cn-person-sheet { left: 10px; width: min(380px, calc(100% - 84px)); padding: 8px 16px 14px; }
+  .connections .cn-person-sheet .cn-sheet-av { width: 40px; height: 40px; font-size: .875rem; }
+  .connections .cn-person-sheet header h2 { order: 0; flex: 1 1 0; }
+}
+
+/* Rows of the Saved researchers fold: text buttons in the page’s sizes, no grey card. */
+.connections .cn-saved-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--cn-line); }
+.connections .cn-saved-who { flex: 1 1 220px; min-width: 0; gap: 2px; }
+.connections .cn-saved-who small { font-size: .75rem; line-height: 18px; color: var(--cn-muted); }
+.connections .cn-saved-row .cn-saved-actions { gap: 0; margin-right: -8px; }
+.connections .cn-saved-btn { min-height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; color: var(--cn-pri); font: inherit; font-size: .8125rem; font-weight: 500; cursor: pointer; }
+.connections .cn-saved-btn.is-quiet { color: var(--cn-muted); }
+.connections .cn-saved-btn:hover { background: var(--cn-hover); }
+.connections .cn-saved-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.connections .cn-people-who strong { font-size: .875rem; line-height: 20px; font-weight: 500; color: var(--cn-ink); overflow-wrap: anywhere; }
+
+
+/* First map on this device: layer by layer, top to bottom (drawFirstMap sets --d per element, --fade on the map).
+   Opacity only. */
+.connections .cn-path-svg.is-drawing :is(.cn-path-person, .cn-path-edge, .cn-path-paper) { opacity: 0; animation: cn-draw-in var(--fade, .7s) cubic-bezier(.33, 0, .2, 1) var(--d, 0s) forwards; }
+@keyframes cn-draw-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .connections .cn-path-svg.is-drawing :is(.cn-path-person, .cn-path-edge, .cn-path-paper) { opacity: 1; animation: none; } }
+/* The path switch gets its own strip at the top of the map, so the first person is never under it. */
+.connections .cn-path-canvas:has(> .cn-path-overlay) .cn-path-svg { margin-top: 52px; height: calc(100% - 52px); }
+
+/* The picked path's story, docked at the bottom of the map (Yun, 2026-12-02): one step at a time, ‹ › and a swipe.
+   The map ends above it, so it never covers the bottom person. Hidden while the person card or papers panel is open. */
+.connections .cn-path-canvas { --cn-cap-h: 116px; }
+.connections .cn-path-canvas.has-caption .cn-path-svg { height: calc(100% - var(--cn-cap-h)); }
+.connections .cn-path-canvas.has-caption:has(> .cn-path-overlay) .cn-path-svg { height: calc(100% - 52px - var(--cn-cap-h)); }
+.connections .cn-path-caption { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 1; box-sizing: border-box; height: calc(var(--cn-cap-h) - 8px); padding: 0 4px 10px; border-radius: 14px; background: var(--cn-surface); box-shadow: 0 1px 2px rgba(31,42,68,.06), 0 4px 12px rgba(31,42,68,.08); touch-action: pan-y; }
+.connections .cn-workspace:has(#cn-sheet-host > .cn-person-sheet, #cn-papers:not([hidden])) .cn-path-caption { display: none; }
+.connections .cn-cap-head { display: flex; align-items: center; height: 44px; }
+.connections .cn-cap-btn { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0 0 3px; border: 0; border-radius: 10px; background: transparent; color: var(--cn-ink); font: inherit; font-size: 1.625rem; line-height: 1; cursor: pointer; }
+.connections .cn-cap-btn[aria-disabled="true"] { color: var(--cn-faint); cursor: default; }
+.connections .cn-cap-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.connections .cn-cap-pos { min-width: 36px; text-align: center; font-size: .75rem; color: var(--cn-muted); font-variant-numeric: tabular-nums; }
+.connections .cn-cap-star { margin-left: auto; display: flex; }
+.connections .cn-cap-star .cn-star { margin: 0; }
+.connections .cn-cap-text { margin: 0; padding: 0 12px; font-size: .8125rem; line-height: 18px; color: var(--cn-ink); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+/* The step's link on the map: thicker line, badge outlined. The reason step: the recommended person. */
+.connections .cn-path-edge.is-step { stroke-width: 3.5; }
+/* A saved path's links take the Saved blue (--saved-line, the outline of the legend's Saved swatch and the ★ node
+   mark); slightly thicker so they read as more than a colour change. The step's link stays thicker on top, and the
+   link whose papers are open keeps the picked colour. */
+.connections .cn-path-edge.is-saved-path:not(.is-selected) { stroke: var(--saved-line, var(--saved)); stroke-width: 2.2; }
+.connections .cn-path-edge.is-saved-path.is-step { stroke-width: 4; }
+.connections .cn-path-paper.is-step .cn-path-pill { stroke: var(--cn-pri); stroke-width: 2; }
+.connections .cn-path-person.is-step .cn-path-in circle:not(.cn-path-press) { stroke: var(--cn-pri); stroke-width: 3; }
+
+/* Saved researchers: See connections and Remove sit on the right of the name, not under it (2026-12-02). */
+.connections .cn-people-row { flex-wrap: nowrap; align-items: flex-start; }
+.connections .cn-people-row .cn-saved-who { flex: 1 1 auto; }
+.connections .cn-people .cn-people-row .cn-saved-actions { flex: none; flex-wrap: nowrap; margin-top: -10px; }
+
+/* Reading list rows match Saved paths / researchers: medium-weight title, muted meta, a text Remove (no outlined button). */
+.connections .cn-reading-title { font-size: .875rem; line-height: 20px; font-weight: 500; color: var(--cn-ink); text-decoration-thickness: 1px; text-decoration-color: var(--cn-faint); }
+.connections .cn-reading-body small { font-size: .75rem; line-height: 18px; color: var(--cn-muted); }
+.connections .cn-reading-item { align-items: flex-start; gap: 12px; padding: 10px 0; }
+.connections .cn-reading-item .btn { flex: none; min-height: 44px; margin: -10px -8px 0 0; padding: 0 8px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--cn-muted); font: inherit; font-size: .8125rem; font-weight: 500; }
+.connections .cn-reading-item .btn:hover { background: var(--cn-hover); }
+
+/* Saved PATH stars (Paths list, path caption, Save all): the light orange of a picked path row, with an orange outline
+   so the star reads on white. Saved PEOPLE stay baby blue. (2026-12-02) */
+.connections { --cn-path-star: var(--cn-pri-soft); --cn-path-star-line: #F2A07B; }
+:root[data-theme="light"]:not(.high-contrast) .connections { --cn-path-star: #FCEDE3; --cn-path-star-line: #C47A4A; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"]:not(.high-contrast) .connections { --cn-path-star: #FCEDE3; --cn-path-star-line: #C47A4A; } }
+.connections .cn-star[data-conn-save].is-saved .cn-ic { color: var(--cn-path-star-line); }
+.connections .cn-star[data-conn-save].is-saved .cn-ic path { fill: var(--cn-path-star); }
+/* Caption close: last in the caption's top row. */
+.connections .cn-cap-close { font-size: 1.25rem; color: var(--cn-muted); }
+.connections .cn-cap-star + .cn-cap-close { margin-left: 0; }
+.connections .cn-cap-head > [data-cn-step="next"] + .cn-cap-close { margin-left: auto; }
+
+/* ── "Who should I meet?" step 1 (#271, #272, #274). Mobile first; mockups Main / Recommended / Preview. ── */
+.connections .cn-header { align-items: center; }
+.connections .cn-header h1 { font-weight: 600; }
+.connections .cn-form { display: flex; flex-direction: column; gap: 4px; }
+.connections .cn-ask { display: flex; gap: 8px; }
+.connections .cn-ask .cn-name-row, .connections .cn-ask .cn-name-row:focus-within { flex: 1 1 auto; min-width: 0; }
+.connections .cn-ask .cn-name-row { box-shadow: inset 0 0 0 1px var(--cn-line-strong); }
+.connections .cn-ask .cn-name-row:focus-within { box-shadow: inset 0 0 0 1.5px var(--cn-pri); }
+.connections .cn-name-row .input { flex: 1; min-width: 0; min-height: 46px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 1rem; color: var(--cn-ink); }
+.connections .cn-find { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--cn-muted); cursor: pointer; }
+.connections .cn-find:disabled { cursor: default; }
+.connections .cn-find:not(:disabled):hover, .connections .cn-who-tool:hover, .connections .cn-status-btn:hover { background: var(--cn-hover); }
+
+/* The quiet status line: one line of muted text, no box, at most one icon action beside it. */
+/* A little air under the search row; the words one step stronger than muted (toward ink), ≥ 4.5:1 in every theme. */
+.connections .cn-status-row { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; }
+.connections .cn-status-row:has(#cn-status:empty) { min-height: 0; margin-top: 0; }
+.connections .cn-status-row #cn-status { flex: 1; min-width: 0; margin: 0; font-size: .875rem; line-height: 20px; color: color-mix(in srgb, var(--cn-muted) 65%, var(--cn-ink)); overflow-wrap: anywhere; }
+.connections .cn-status-back { flex: none; margin-left: -10px; color: var(--cn-ink); }
+.connections #cn-status-action:empty { display: none; }
+.connections .cn-status-btn { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--cn-pri-ink); cursor: pointer; }
+
+/* The canvas: people as nodes (initials, name, papers), wrapped and staggered; New picks at the top right. */
+.connections .cn-who-wrap { position: relative; margin-top: 4px; }
+.connections .cn-who { position: relative; min-height: 440px; border-radius: 20px; background-color: var(--cn-surface); background-image: radial-gradient(color-mix(in srgb, var(--cn-faint) 45%, transparent) 1px, transparent 1.2px); background-size: 20px 20px; box-shadow: inset 0 0 0 1px var(--cn-line); }
+:root[data-theme="light"]:not(.high-contrast) .connections .cn-who { background-color: #FBF8F5; }
+@media (prefers-color-scheme: light) { :root[data-theme="system"]:not(.high-contrast) .connections .cn-who { background-color: #FBF8F5; } }
+.connections .cn-who-tools { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 8px; }
+/* Refresh, bottom right of the people canvas: the next batch of names. The canvas keeps room under the people for it. */
+.connections .cn-who:has(.cn-who-refresh) { padding-bottom: 60px; }
+.connections .cn-who-refresh { position: absolute; right: 10px; bottom: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 11px; border: 0; border-radius: 22px; background: var(--cn-surface); box-shadow: inset 0 0 0 1px var(--cn-line-strong), 0 2px 8px rgba(31,42,68,.08); color: var(--cn-pri-ink); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; }
+.connections .cn-who-refresh:hover { background: var(--cn-hover); }
+.connections .cn-who-refresh:active svg { transform: rotate(-120deg); transition: transform .25s; }
+.connections .cn-who-tool { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: var(--cn-surface); box-shadow: inset 0 0 0 1px var(--cn-line-strong); color: var(--cn-pri-ink); cursor: pointer; }
+.connections .cn-who-nodes { list-style: none; margin: 0; padding: 60px 4px 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 4px; align-items: start; }
+.connections .cn-who-nodes > li:nth-child(3n+2) { margin-top: 36px; }
+.connections .cn-who-node, .connections .cn-who-you { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 44px; padding: 4px 2px; border: 0; border-radius: 12px; background: transparent; color: var(--cn-ink); font: inherit; text-align: center; }
+.connections .cn-who-node { cursor: pointer; }
+.connections .cn-who-av { position: relative; width: var(--av, 44px); height: var(--av, 44px); box-sizing: border-box; display: grid; place-items: center; border: 1.5px solid var(--cn-muted); border-radius: 50%; background: var(--cn-surface); font-size: .875rem; font-weight: 600; }
+.connections .cn-who-name { font-size: .8125rem; line-height: 17px; font-weight: 500; overflow-wrap: anywhere; }
+.connections .cn-who-n { display: inline-flex; align-items: center; gap: 3px; font-size: .75rem; line-height: 16px; color: var(--cn-muted); }
+.connections .cn-who-node[aria-expanded="true"] .cn-who-av { border: 3px solid var(--cn-ink); }
+.connections .cn-who-node.is-kept .cn-who-av { border: 2px solid var(--cn-pri); background: var(--cn-pri-soft); color: var(--cn-pri-ink); }
+.connections .cn-who-check { position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; box-sizing: border-box; display: grid; place-items: center; border: 2px solid var(--cn-surface); border-radius: 50%; background: var(--cn-pri); color: var(--cn-on-pri); }
+.connections .cn-who-you { color: var(--cn-muted); }
+.connections .cn-who-you .cn-who-av { width: 48px; height: 48px; border: 2px dashed var(--cn-pri); color: var(--cn-pri); }
+.connections .cn-who-you .cn-who-name { color: var(--cn-pri); font-weight: 600; } /* You in orange, like its circle */
+
+/* A person's card floats over the canvas under them: name, papers · tags, newest papers; Skip and Keep top right. */
+.connections .cn-who-card { position: absolute; z-index: 2; left: 8px; right: 8px; max-height: calc(100% - 16px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 8px 16px; border-radius: 16px; background: var(--cn-surface); box-shadow: inset 0 0 0 1px var(--cn-line-strong), 0 1px 2px rgba(31,42,68,.06), 0 12px 32px rgba(31,42,68,.16); }
+.connections .cn-who-card header { display: flex; align-items: flex-start; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--cn-line); }
+.connections .cn-who-card-title { flex: 1; min-width: 0; }
+.connections .cn-who-card h2 { margin: 0; font-size: 1.0625rem; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.connections .cn-who-card-title p { margin: 2px 0 0; font-size: .8125rem; line-height: 18px; color: var(--cn-pri-ink); overflow-wrap: anywhere; }
+.connections .cn-who-act { flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: var(--cn-chip); color: var(--cn-ink); cursor: pointer; }
+.connections .cn-who-act.is-keep { background: var(--cn-pri); color: var(--cn-on-pri); }
+.connections .cn-who-act.is-keep[aria-pressed="true"] { background: var(--cn-pri-soft); color: var(--cn-pri-ink); box-shadow: inset 0 0 0 2px var(--cn-pri); }
+.connections .cn-who-papers { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.connections .cn-who-papers li { position: relative; display: flex; flex-direction: column; gap: 1px; min-height: 44px; padding-right: 40px; overflow-wrap: anywhere; }
+.connections .cn-who-papers .cn-paper-title { font-size: .875rem; line-height: 20px; font-weight: 500; color: var(--cn-ink); text-decoration-thickness: 1px; text-decoration-color: var(--cn-faint); }
+.connections .cn-who-papers small { font-size: .75rem; line-height: 16px; color: var(--cn-muted); }
+.connections .cn-who-all { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--cn-pri-ink); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
+@media (min-width: 600px) {
+  .connections .cn-who-nodes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .connections .cn-who-nodes > li:nth-child(3n+2) { margin-top: 0; }
+  .connections .cn-who-nodes > li:nth-child(2n) { margin-top: 36px; }
+  .connections .cn-who-card { right: auto; width: min(420px, calc(100% - 16px)); }
+}
+
+/* ── "Who should I meet?" step 2 (#273): You on the canvas, your name field, paths to each kept person. Mockups YourName / Paths. ── */
+.connections .cn-who-you { cursor: pointer; }
+/* Your name, in a speech bubble under You on the canvas: the ORCID line on top, the field and → below. JS sets
+   margin-left (kept 8 px inside the canvas) and --caret (the caret's x, over You). */
+.connections .cn-who { display: flow-root; }
+/* You: its own row at the top of the canvas (above the people), then its name bubble, then the people. */
+.connections .cn-who-you-item { width: 104px; margin: 0 auto; padding-top: 52px; }
+.connections .cn-who-you-item ~ .cn-who-nodes { padding-top: 20px; }
+.connections .cn-me { scroll-margin-bottom: 16px; position: relative; z-index: 1; box-sizing: border-box; width: min(340px, calc(100% - 16px)); margin: -2px 0 12px 8px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--cn-surface); box-shadow: inset 0 0 0 1px var(--cn-line-strong), 0 1px 2px rgba(31,42,68,.06), 0 12px 32px rgba(31,42,68,.14); }
+.connections .cn-me::before { content: ''; position: absolute; top: -7px; left: calc(var(--caret, 50%) - 7px); width: 14px; height: 14px; box-sizing: border-box; background: var(--cn-surface); border-top: 1px solid var(--cn-line-strong); border-left: 1px solid var(--cn-line-strong); border-top-left-radius: 3px; transform: rotate(45deg); }
+.connections .cn-me-row { display: flex; align-items: center; gap: 8px; }
+.connections .cn-me-field { flex: 1 1 auto; min-width: 0; padding-left: 12px; gap: 6px; color: var(--cn-muted); }
+.connections .cn-me-field > .cn-ic { flex: none; }
+.connections .cn-me-go { flex: none; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; cursor: pointer; }
+.connections .cn-me-go { background: var(--cn-pri); color: var(--cn-on-pri); }
+.connections .cn-me-go:disabled { opacity: .5; cursor: default; }
+.connections .cn-me-note { margin: 0 2px; font-size: .8125rem; line-height: 18px; color: var(--cn-muted); overflow-wrap: anywhere; }
+/* A kept person with no path from you: dashed line with an ✕ halfway. */
+.connections .cn-path-broken-line { fill: none; stroke: var(--cn-muted); stroke-width: 1.4; stroke-dasharray: 4 5; stroke-linecap: round; }
+.connections .cn-path-broken-x circle { fill: var(--cn-surface); stroke: var(--cn-muted); stroke-width: 1.4; }
+.connections .cn-path-broken-x path { fill: none; stroke: var(--cn-muted); stroke-width: 1.6; stroke-linecap: round; }
+.connections .cn-path-broken { transition: opacity .16s; }
+.connections .cn-path-svg.is-drawing .cn-path-broken { opacity: 0; }
+
+/* ── Desktop (≥ 1024 px, mockup Desktop): the person card is a side panel beside the canvas, not floating over it. ── */
+@media (min-width: 1024px) {
+  .connections .cn-who-wrap { display: flex; align-items: flex-start; gap: 16px; }
+  .connections .cn-who { flex: 1 1 auto; min-width: 0; }
+  .connections #cn-who-card-host { flex: 0 1 380px; min-width: 320px; }
+  .connections #cn-who-card-host:empty { display: none; }
+  .connections .cn-who-card { position: static; width: auto; max-height: none; padding: 20px; border-radius: 20px; box-shadow: inset 0 0 0 1px var(--cn-line), var(--cn-shadow); }
+}
+
+/* The visible label over the search field: one muted line, in every state so the layout doesn't jump. */
+.connections .cn-ask-label { display: block; margin: 0 0 4px; font-size: .875rem; line-height: 20px; color: var(--cn-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Skip on the node: a small ✕ at the circle's top right (its own button, beside the node). 22 px drawn, 44 px to tap;
+   the hit area grows up and out (away from the circle), so a tap on the circle still opens the card. */
+.connections .cn-who-item { position: relative; }
+.connections .cn-who-skip { position: absolute; z-index: 1; top: -21px; left: calc(50% + var(--av, 44px) / 2 - 17px); width: 44px; height: 44px; box-sizing: border-box; padding: 17px 17px 5px 5px; display: grid; place-items: center; border: 0; border-radius: 0; background: transparent; color: var(--cn-muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* The button is the 44×44 target (WCAG 2.5.8 measures the element, not a pseudo); the ✕ disc is drawn 22 px at its lower left, over the circle's corner. */
+.connections .cn-who-skip::before { content: ''; position: absolute; left: 5px; top: 17px; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; background: var(--cn-surface); box-shadow: inset 0 0 0 1px var(--cn-line-strong); }
+.connections .cn-who-skip > * { position: relative; }
+.connections .cn-who-skip:hover { color: var(--cn-ink); }
+.connections .cn-who-skip:focus-visible { outline: none; }
+.connections .cn-who-skip:focus-visible::before { outline: 3px solid var(--focus, var(--accent)); outline-offset: 1px; }
+.connections .cn-who:focus { outline: none; }
+
+/* Browser autofill paints its own (light blue) box on filled fields; keep the field's own colours, in every theme. */
+.connections #cn-me:-webkit-autofill, .connections #cn-me:-webkit-autofill:focus,
+.connections #cn-name-0:-webkit-autofill, .connections #cn-name-0:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--cn-fill) inset; box-shadow: 0 0 0 1000px var(--cn-fill) inset; -webkit-text-fill-color: var(--cn-ink); caret-color: var(--cn-ink);
+}
+.connections .cn-name-row:focus-within #cn-me:-webkit-autofill, .connections .cn-name-row:focus-within #cn-name-0:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--cn-surface) inset; box-shadow: 0 0 0 1000px var(--cn-surface) inset;
+}
+
+/* Animated examples stay separate from the user's actual query. */
+.connections .cn-ask .cn-name-row { position: relative; }
+.connections .cn-typing-example { position: absolute; display: flex; align-items: center; overflow: hidden; pointer-events: none; color: var(--cn-muted); font-size: 1rem; white-space: pre; }
+.connections .cn-typing-example[hidden] { display: none; }
+.connections .cn-typing-example > span::after { content: ''; display: inline-block; height: 1.1em; margin-left: 1px; border-right: 2px solid #d56b20; vertical-align: -.15em; animation: cn-example-caret .65s step-end infinite; }
+.connections .cn-ask .input { caret-color: #d56b20; }
+@keyframes cn-example-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .connections .cn-typing-example > span::after { animation: none; } }
+/* No examples (reduced motion): the cursor sits before "Keyword or name" and keeps blinking, like a text caret. */
+.connections .cn-typing-example.is-static > span::after { content: none; }
+.connections .cn-typing-example.is-static > span::before { content: ''; display: inline-block; height: 1.1em; margin-right: 1px; border-left: 2px solid #d56b20; vertical-align: -.15em; animation: cn-example-caret 1.1s step-end infinite; }
+/* Did you mean: each suggestion is a search to run, in the accent colour, with a phone-sized tap area. */
+.connections #cn-status .cn-suggest { display: inline-flex; align-items: center; min-height: 32px; margin: 2px 0; padding: 4px 10px; border: 1px solid var(--cn-pri); border-radius: 999px; background: transparent; color: var(--cn-pri); font: inherit; font-weight: 600; cursor: pointer; }
+.connections #cn-status .cn-suggest:hover { background: var(--cn-hover); }
+.connections #cn-status .cn-suggest:focus-visible { outline: 2px solid var(--cn-pri); outline-offset: 2px; }
+/* The bubble's ask under You: the next step, right after a search. */
+.connections .cn-me-lead { margin: 0 0 8px; font-size: .875rem; font-weight: 600; color: var(--cn-ink, inherit); }
+/* Your name: matching CHI authors drop down under the field, over the people (the bubble does not grow). */
+.connections .cn-me-list { position: absolute; z-index: 3; left: 12px; right: 12px; top: calc(100% - 6px); list-style: none; margin: 0; padding: 4px; max-height: 264px; overflow-y: auto; border-radius: 12px; background: var(--cn-surface); box-shadow: inset 0 0 0 1px var(--cn-line-strong), 0 12px 28px rgba(31,42,68,.18); }
+.connections .cn-me-list li { display: flex; flex-direction: column; gap: 1px; min-height: 44px; justify-content: center; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.connections .cn-me-list li strong { font-size: .875rem; font-weight: 600; color: var(--cn-ink); }
+.connections .cn-me-list li small { font-size: .75rem; color: var(--cn-muted); overflow-wrap: anywhere; }
+.connections .cn-me-list li:hover, .connections .cn-me-list li[aria-selected="true"] { background: var(--cn-hover); }
+.connections .cn-me-list li[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--cn-pri); }
+/* While the list is open the bubble sits above the people and their Skip buttons. */
+.connections .cn-me:has(.cn-me-list:not([hidden])) { z-index: 20; }
+/* The search's suggestions (Yun 2026-12-03): people, then topics, under the field. */
+.connections .cn-ask { position: relative; }
+.connections .cn-ask-list { left: 0; right: 0; top: calc(100% + 4px); z-index: 30; max-height: min(360px, 60vh); }
+.connections .cn-ask-list .cn-ask-group { min-height: 0; padding: 8px 10px 2px; font-size: .6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--cn-faint); cursor: default; }
+.connections .cn-ask-list .cn-ask-group:hover { background: none; }
+/* Saved connections: a yellow star, on the fold and on a saved path's star (Yun 2026-12-03). Authors stay blue. */
+.connections { --conn-star: #F5C518; --conn-star-line: #9C7400; }
+:root.high-contrast .connections { --conn-star: #FFD400; --conn-star-line: #000000; }
+.connections .cn-conns > summary::before { --cn-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.13L12 16.9l-5.5 2.88 1.05-6.13L3.1 9.3l6.15-.9z' stroke-linejoin='round'/%3E%3C/svg%3E"); color: var(--conn-star); }
+.connections .cn-star[data-conn-save].is-saved .cn-ic { color: var(--conn-star-line); }
+.connections .cn-star[data-conn-save].is-saved .cn-ic path { fill: var(--conn-star); }
+.connections .cn-conn-row .cn-saved-who strong { font-size: .875rem; font-weight: 500; color: var(--cn-ink); overflow-wrap: anywhere; }
+.connections .cn-conn-row .cn-saved-who small { color: var(--cn-muted); font-size: .75rem; }
+.connections .cn-fold-wrap { position: relative; }
+/* Show all / Add all on a fold's header row, left of the count and chevron; the title keeps clear of it. */
+.connections .cn-fold-wrap .cn-fold-all { position: absolute; top: 0; right: 64px; height: 48px; display: inline-flex; align-items: center; }
+.connections .cn-fold-wrap.has-all .cn-saved > summary > span:first-child { padding-right: 96px; }
+/* Empty (trash) on a fold's header, right before the count; Show all / Add all move left of it. */
+.connections .cn-fold-wrap .cn-fold-empty { position: absolute; top: 2px; right: 58px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--cn-faint); cursor: pointer; }
+.connections .cn-fold-wrap .cn-fold-empty:hover, .connections .cn-fold-wrap .cn-fold-empty:focus-visible { background: var(--cn-hover); color: #B3261E; }
+.connections .cn-fold-wrap.has-empty .cn-fold-all { right: 104px; }
+.connections .cn-fold-wrap.has-empty .cn-saved > summary > span:first-child,
+.connections .cn-fold-wrap.has-empty .cn-reading > summary > span:first-child { padding-right: 48px; }
+.connections .cn-fold-wrap.has-empty.has-all .cn-saved > summary > span:first-child { padding-right: 144px; }
+/* × closes the name bubble; tapping You opens it again. */
+.connections .cn-me[hidden] { display: none; }
+/* Log in with ORCID, right in the name bubble: the ORCID iD mark and a link (Yun 2026-12-03). */
+.connections .cn-me-orcid { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; color: var(--cn-pri-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; vertical-align: middle; }
+.connections .cn-me-orcid .orcid-mark { width: 18px; height: 18px; font-size: 9px; text-decoration: none; }
+.connections .cn-me-orcid:hover { color: var(--cn-pri); }
+.connections .cn-me-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: transparent; color: var(--cn-muted); cursor: pointer; }
+.connections .cn-me-close:hover { background: var(--cn-hover); color: var(--cn-ink); }
+.connections .cn-me-lead { padding-right: 36px; }

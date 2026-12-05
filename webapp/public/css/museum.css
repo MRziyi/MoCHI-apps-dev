@@ -1,0 +1,3453 @@
+/* Museum of CHI view, adapted from papersclaw-fun/asta-theorizer-dashboard museum.html
+   (27 Nov 2026). See public/vendor/museum/README.md. */
+
+
+    .museum-root {
+      --panel-bg: rgba(252, 251, 248, 0.84);
+      --panel-border: rgba(28, 30, 34, 0.11);
+      --panel-shadow: 0 14px 36px rgba(20, 24, 32, 0.08);
+      --ink-primary: #1b1d21;
+      --ink-secondary: #555962;
+      --ink-muted: #7c818c;
+      --surface-soft: rgba(28, 30, 34, 0.05);
+      --surface-hover: rgba(28, 30, 34, 0.09);
+      --accent: #3d6fa3;
+      --accent-soft: rgba(61, 111, 163, 0.12);
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+      --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+      /* Trace stays Illini Orange in every look; Streams uses light blue (#183). */
+      --trace: #FF5F05;
+      --trace-ink: #13294B;
+      --streams: #8cc0fa;
+      --streams-ink: #13294B;
+      --streams-soft: rgba(140, 192, 250, 0.28);
+      --streams-text: #215E9A; /* text/outline on light surfaces; #8cc0fa fails contrast there */
+    }
+    .museum-root.is-streams {
+      --accent: var(--streams-text);
+      --accent-soft: var(--streams-soft);
+    }
+    .museum-root.look-night.is-streams {
+      --accent: var(--streams);
+    }
+    .museum-root.is-streams .spec-yr-tab.active {
+      background: var(--streams);
+      border-color: var(--streams);
+      color: var(--streams-ink);
+      text-decoration: none;
+    }
+
+    .museum-root.look-stone {
+      /* University of Illinois Urbana-Champaign (UIUC) Heritage Palette:
+         Illini Blue (#13294B), Illini Orange (#FF5F05), Altgeld Limestone (#EEE9DF) */
+      --panel-bg: rgba(251, 249, 245, 0.90);
+      --panel-border: rgba(19, 41, 75, 0.16);
+      --panel-shadow: 0 16px 40px rgba(19, 41, 75, 0.10);
+      --ink-primary: #13294B;
+      --ink-secondary: #324A6D;
+      --ink-muted: #5C6F8A;
+      --surface-soft: rgba(19, 41, 75, 0.06);
+      --surface-hover: rgba(19, 41, 75, 0.11);
+      --accent: #FF5F05;
+      --accent-soft: rgba(255, 95, 5, 0.14);
+    }
+
+    .museum-root.look-night {
+      --panel-bg: rgba(13, 18, 28, 0.90);
+      --panel-border: rgba(148, 176, 214, 0.22);
+      --panel-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+      --ink-primary: #f8fafc;
+      --ink-secondary: #d4dce8;
+      --ink-muted: #9eb0c8;
+      --surface-soft: rgba(255, 255, 255, 0.09);
+      --surface-hover: rgba(255, 255, 255, 0.16);
+      --accent: #8cc0fa;
+      --accent-soft: rgba(140, 192, 250, 0.22);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    .museum-root {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      --museum-bg: #ffffff;
+      background: var(--museum-bg);
+      font-family: var(--font-ui);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+    .museum-root:not(.look-stone):not(.look-night) { --museum-bg: #efeee9; }
+    .museum-root.look-stone { --museum-bg: #ffffff; }
+    .museum-root.look-night { --museum-bg: #0e131d; }
+    /* Follow the app theme before JS applyLook runs, so phone and desktop do not flash the cream gallery. */
+    :root[data-theme="light"] .museum-root:not(.look-night):not(.look-stone) { --museum-bg: #ffffff; }
+    :root[data-theme="dark"] .museum-root:not(.look-night):not(.look-stone) { --museum-bg: #0e131d; }
+    :root[data-theme="system"] .museum-root:not(.look-night):not(.look-stone) { --museum-bg: #0e131d; }
+    @media (prefers-color-scheme: light) {
+      :root[data-theme="system"] .museum-root:not(.look-night):not(.look-stone) { --museum-bg: #ffffff; }
+    }
+
+    .museum-root #canvas-wrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .museum-root canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ============================================================
+       Minimalist Exhibition Panel (Top-Left)
+       ============================================================ */
+    .exhibition-panel {
+      position: absolute;
+      top: 22px;
+      left: 22px;
+      width: min(332px, calc(100% - 16px));
+      max-height: calc(100% - 24px - var(--explore-h, var(--tracer-h, 0px)));
+      overflow-y: auto;
+      padding: 18px 20px 16px;
+      border-radius: 16px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--panel-shadow);
+      z-index: 20;
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .exhibition-panel .panel-body {
+      overflow-y: auto;
+      min-height: 0;
+      padding-right: 28px;
+    }
+
+    .panel-close {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 6;
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--panel-border);
+      border-radius: 999px;
+      background: var(--panel-bg);
+      color: var(--ink-primary);
+      font: 600 22px/1 var(--font-ui);
+      cursor: pointer;
+    }
+
+    .panel-close:hover,
+    .panel-close:focus-visible {
+      background: var(--surface-hover);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-kicker {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-primary);
+    }
+
+    .stage-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .stage-pill[hidden] {
+      display: none !important;
+    }
+    #floorVolumeSection[hidden] {
+      display: none !important;
+    }
+    #museum-panel-home > .zoom-badge {
+      display: inline-flex;
+      margin: 8px 0 10px;
+      max-width: 100%;
+    }
+    #museum-panel-home > .zoom-badge[hidden] { display: none; }
+    #evolutionLegendWrap > .section-kicker { margin: 0 36px 4px 0; }
+    #customStreamsSection > .section-kicker { margin: 6px 0 4px; }
+
+    .panel-sub {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+      line-height: 1.4;
+    }
+
+    .counter-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 12px 0 4px;
+    }
+
+    .big-num {
+      font-family: var(--font-display);
+      font-size: 40px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.0;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-primary);
+    }
+
+    .of-total {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .section-kicker {
+      font-size: 10px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin: 12px 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+
+    /* Floor-by-Floor Volume Bars (Centered Inverted Silhouette) */
+    .floor-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+    }
+
+    .fl-row {
+      display: grid;
+      grid-template-columns: 54px 1fr 42px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .fl-label {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .fl-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--panel-border);
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+    }
+
+    .fl-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 90ms linear;
+    }
+
+    .fl-fill.is-future {
+      background: repeating-linear-gradient(90deg, var(--accent) 0 4px, transparent 4px 7px);
+      opacity: 0.78;
+    }
+
+    .fl-num {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+    }
+
+
+    /* Category & Evolution Filter Rows */
+    .legend-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .legend-row {
+      display: grid;
+      grid-template-columns: 11px 1fr auto 64px;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      margin: 0 -6px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms ease, opacity 140ms ease;
+    }
+
+    .legend-row:hover {
+      background: var(--surface-hover);
+    }
+
+    .legend-row.is-focused {
+      background: var(--accent-soft);
+      outline: 1px solid var(--accent);
+    }
+
+    .legend-row.is-dimmed {
+      opacity: 0.36;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+    }
+
+    .legend-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .legend-num {
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+    }
+
+    .bar-track {
+      display: block;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 90ms linear;
+    }
+
+
+    .evolution-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 8px;
+      margin: 0 -6px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+
+    .evolution-row:hover {
+      background: var(--surface-hover);
+    }
+
+    .evolution-row.is-focused {
+      background: var(--accent-soft);
+      outline: 1px solid var(--accent);
+    }
+
+    .evolution-row.is-focused .legend-dot {
+      outline: 1px solid currentColor;
+      outline-offset: 2px;
+    }
+
+    .evo-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 550;
+    }
+
+    .evo-row-spark {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .panel-foot {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--panel-border);
+      font-size: 11px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zoom-badge {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--ink-secondary);
+      font-weight: 550;
+    }
+
+    .zoom-badge.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* ============================================================
+       Right Floor Navigator (Minimalist Museum Index)
+       ============================================================ */
+    /* No visible floor list: tap a floor label in the 3D view. Kept for screen readers and keys 1–5 */
+    .floor-nav {
+      clip: rect(0 0 0 0) !important;
+      clip-path: inset(50%) !important;
+      width: 1px !important;
+      height: 1px !important;
+      overflow: hidden !important;
+      padding: 0 !important;
+      margin: -1px !important;
+      border: 0 !important;
+      pointer-events: none;
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      width: 238px;
+      padding: 12px;
+      border-radius: 16px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--panel-shadow);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px 4px;
+      font-size: 10px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .floor-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--surface-soft);
+      color: var(--ink-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .floor-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .floor-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .floor-btn.building {
+      border-color: rgba(196, 122, 68, 0.65);
+    }
+
+    .floor-code {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--panel-border);
+      color: var(--ink-primary);
+    }
+
+    .floor-yr {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .floor-city {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+    }
+
+    .floor-yr-short { display: none; }
+    .ftb-short { display: none; }
+
+    .floor-cnt {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-secondary);
+    }
+
+    /* ============================================================
+       Exhibition Specimen / Evolution Thread Inspector Card
+       ============================================================ */
+    .specimen-card {
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      position: relative;
+      width: auto;
+      max-height: none;
+      overflow: visible;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    /* ============================================================
+       Custom Paper / Keyword Research Stream Tracer & Paper Curation
+       ============================================================ */
+    .museum-root.is-stream-fold #evolutionRows { display: none; }
+    .museum-root.is-stream-fold #customStreamRows .custom-row-wrap:not([data-kept="1"]) { display: none; }
+    .tracer-form {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+      margin: 0 0 8px;
+    }
+    .tracer-input {
+      flex: 1;
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px 8px 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--ink-primary);
+      caret-color: #FF5F05;
+      font-family: var(--font-ui);
+      font-size: 16px; /* 16px stops iOS Safari from zooming the page when the field is focused */
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+    .tracer-input::placeholder { color: var(--ink-muted); font-size: 11.5pt; }
+    .tracer-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .tracer-btn {
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--trace);
+      background: var(--trace);
+      color: var(--trace-ink);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 140ms ease;
+    }
+    .tracer-btn:hover { opacity: 0.92; }
+    .tracer-btn:disabled { opacity: 0.55; cursor: wait; }
+    .tracer-status {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      line-height: 1.35;
+      display: none;
+    }
+    .tracer-status.visible { display: block; }
+    /* Search + stream selector, grouped just above the dock; JS sets the group's bottom (#183) */
+    .museum-explore {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 86px;
+      z-index: 21;
+      width: min(560px, calc(100% - 16px));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-sizing: border-box;
+    }
+    .tracer-bar {
+      position: static;
+      left: auto;
+      transform: none;
+      bottom: auto;
+      z-index: auto;
+      width: 100%;
+      padding: 6px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--panel-shadow);
+      box-sizing: border-box;
+    }
+    .tracer-bar .tracer-form { margin: 0; }
+    .tracer-bar .tracer-status { margin: 6px 4px 0; }
+    .orcid-stream-offer { margin: 0 0 6px; }
+    .orcid-stream-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--ink-primary);
+      font-family: var(--font-ui);
+      font-size: 16px;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .orcid-stream-chip:disabled { opacity: 0.55; cursor: wait; }
+    /* iOS keyboard: html/body keep the layout height (--app-height). Only .app
+       is sized to the visual viewport and shifted by offsetTop so it fills the
+       visible area without being clipped by overflow:hidden on html. The dock
+       stays at the bottom of the shell (flush with the keyboard). */
+    html.kb-open .app {
+      transform: translateY(var(--kb-offset-top, 0px));
+      height: var(--kb-visible-height, var(--app-height));
+      min-height: var(--kb-visible-height, var(--app-height));
+      max-height: var(--kb-visible-height, var(--app-height));
+    }
+    /* colour key along the top (#123): Works = what each box colour is; Streams = each stream, tap to open its works */
+    .museum-key {
+      position: static;
+      margin: 0;
+      width: 100%;
+      z-index: auto;
+      display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 2px 6px;
+      max-width: 100%; padding: 6px 8px; border-radius: 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      box-shadow: var(--panel-shadow);
+      box-sizing: border-box;
+    }
+    .museum-key:empty { display: none; }
+    .museum-key-title { font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); margin-right: 2px; }
+    .museum-key-item { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; max-width: 100%; padding: 4px 8px; border-radius: 999px; border: 1px solid transparent; background: none; color: var(--ink); font-size: 11.5px; cursor: pointer; text-align: left; white-space: nowrap; }
+    .museum-key-item > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+    .museum-key-item:hover, .museum-key-item:focus-visible { border-color: var(--panel-border); }
+    .museum-key-item[aria-pressed="true"] { border-color: currentColor; font-weight: 600; }
+    .museum-key-item .legend-dot { flex: none; }
+    /* floor caption while the tower builds (#123) */
+    .floor-caption {
+      position: absolute; top: 8px; left: 0; right: 0; margin: 0 auto; width: max-content; z-index: 19;
+      display: flex; align-items: center; gap: 6px; max-width: min(560px, calc(100% - 24px));
+      padding: 6px 6px 6px 12px; border-radius: 12px; background: var(--panel-bg); border: 1px solid var(--panel-border);
+      box-shadow: var(--panel-shadow); font-size: 12.5px; line-height: 1.35; color: var(--ink); box-sizing: border-box;
+    }
+    .floor-caption[hidden] { display: none; }
+    @media (max-width: 900px) {
+      .museum-key { max-width: 100%; }
+    }
+    /* several terms: one chip per term with its count (#123) */
+    .term-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px 22px; width: 100%; }
+    .term-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 2px 2px 8px; border-radius: 999px; border: 1px solid var(--panel-border); font-size: 11px; color: var(--ink); background: var(--panel-bg); }
+    .term-chip b { font-family: var(--font-mono); font-weight: 600; color: var(--ink-muted); }
+    .term-chip-x { border: 0; background: none; color: var(--ink-muted); cursor: pointer; min-width: 24px; min-height: 24px; border-radius: 999px; }
+    .term-chip-x:hover, .term-chip-x:focus-visible { background: var(--panel-border); color: var(--ink); }
+    .custom-row-wrap {
+      flex-wrap: wrap;
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      gap: 3px;
+    }
+    .custom-row-wrap .evolution-row { flex: 1; min-width: 0; }
+    .custom-del-btn {
+      align-self: center;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 11px;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .custom-del-btn:hover {
+      background: var(--surface-hover);
+      color: var(--ink-primary);
+    }
+    .spec-year-tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 4px;
+      margin-top: 2px;
+      width: 100%;
+      min-width: 0;
+    }
+    .spec-yr-tab {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      padding: 5px 2px 4px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: var(--surface-soft);
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .spec-yr-label { font-size: 11px; line-height: 1.15; font-weight: 700; }
+    .spec-yr-count { font-size: 9px; line-height: 1.15; font-weight: 550; opacity: 0.85; }
+    .spec-yr-tab:hover { background: var(--surface-hover); }
+    .spec-yr-tab.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    /* No inner scroll box: the list flows with the summary and the whole card scrolls once */
+    .spec-paper-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .spec-paper-authors {
+      margin-top: 2px;
+      font-size: 10.5px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+    }
+    .year-summary {
+      padding: 0 11px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--panel-border);
+    }
+    .year-summary-kicker {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      margin: 0;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      cursor: pointer;
+      list-style: none;
+    }
+    .year-summary-kicker::-webkit-details-marker { display: none; }
+    .year-summary-kicker::marker { content: ""; }
+    .year-summary[open] .year-summary-kicker { margin-bottom: 4px; }
+    .year-summary[open] { padding-bottom: 9px; }
+    .year-summary p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+    }
+    .year-summary strong {
+      color: var(--ink-primary);
+      font-weight: 650;
+    }
+    .year-summary.is-loading p {
+      color: var(--ink-muted);
+      font-style: italic;
+    }
+    .spec-list-count {
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      padding: 0 2px;
+    }
+    .spec-paper-item {
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid transparent;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .spec-paper-item:hover {
+      border-color: var(--panel-border);
+      background: var(--surface-hover);
+    }
+    .spec-paper-item.is-added {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .spec-paper-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .spec-paper-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.34;
+      color: var(--ink-primary);
+      text-decoration: none;
+    }
+    .spec-paper-title:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+    .spec-paper-meta {
+      font-size: 10px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .spec-shared-tags {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .spec-add-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--ink-primary);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease, transform 120ms ease;
+    }
+    .spec-add-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      transform: scale(1.06);
+    }
+    .spec-add-btn.added {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-size: 11.5px;
+    }
+    /* Bridges: full-width rows with a 44px tap target and an arrow, so they read as buttons (they were 18px pills) */
+    .spec-bridge-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .spec-bridge-head {
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .02em;
+      color: var(--ink-secondary);
+    }
+    .spec-bridge-head span { font-weight: 500; color: var(--ink-muted); }
+    .spec-bridge-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 6px 10px 6px 12px;
+      box-sizing: border-box;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--panel-border);
+      color: var(--ink-primary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 120ms ease, background-color 120ms ease;
+    }
+    .spec-bridge-pill .legend-dot { width: 10px; height: 10px; flex: none; }
+    .spec-bridge-name { flex: 1 1 auto; min-width: 0; }
+    .spec-bridge-share { flex: none; font-size: 11px; font-weight: 500; color: var(--ink-muted); white-space: nowrap; }
+    .spec-bridge-go { flex: none; font-size: 20px; line-height: 1; color: var(--accent); }
+    .spec-bridge-pill:hover {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+    .spec-bridge-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (max-width: 380px) {
+      .spec-bridge-pill { flex-wrap: wrap; row-gap: 2px; }
+      .spec-bridge-share { order: 3; flex-basis: 100%; padding-left: 18px; }
+    }
+    .spec-btn.primary {
+      background: linear-gradient(135deg, #13294b 0%, #1d3c6e 100%);
+      border-color: rgba(255, 95, 5, 0.55);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .spec-btn.primary:hover {
+      background: linear-gradient(135deg, #1a3763 0%, #244b87 100%);
+    }
+
+    .specimen-card.visible {
+      display: flex;
+    }
+    #museum-panel-home[hidden] {
+      display: none !important;
+    }
+    .specimen-top .spec-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 10px;
+      flex: 0 0 auto;
+    }
+
+    .specimen-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .specimen-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--ink-secondary);
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow: hidden;
+    }
+    .specimen-badge .legend-dot {
+      flex: 0 0 auto;
+    }
+    .specimen-badge-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .specimen-title {
+      font-family: var(--font-display);
+      font-size: 13.5px;
+      font-weight: 650;
+      line-height: 1.38;
+      color: var(--ink-primary);
+    }
+
+    .specimen-sub {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      line-height: 1.45;
+    }
+
+    .specimen-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--panel-border);
+      flex-wrap: wrap;
+    }
+
+    .spec-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--panel-border);
+      background: var(--surface-soft);
+      color: var(--ink-primary);
+      font-size: 11px;
+      font-weight: 550;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .spec-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    /* ============================================================
+       Bottom dock: the intro and list buttons (the year row was removed, #245)
+       ============================================================ */
+    .control-dock {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: min(980px, calc(100% - 16px));
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--panel-shadow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      z-index: 25;
+    }
+
+    .dock-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: var(--surface-soft);
+      color: var(--ink-primary);
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .dock-btn:hover {
+      background: var(--surface-hover);
+    }
+
+    .dock-btn.primary {
+      background: var(--ink-primary);
+      border-color: var(--ink-primary);
+      color: #ffffff;
+    }
+
+    .museum-root.look-night .dock-btn.primary {
+      color: #14171f;
+    }
+
+    .dock-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .dock-icon {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      flex: none;
+      display: block;
+    }
+    .dock-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+  
+/* ---- MoCHI shell: fill <main> under the top bar ---- */
+.museum-root {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+  font-family: var(--font, var(--font-ui));
+  --museum-dock-h: 60px; /* the script measures the real height */
+}
+.app.museum-on main {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+}
+.app.museum-on main > .museum-root { flex: 1; min-height: 0; bottom: var(--tabbar-space); }
+.museum-root .museum-topics-icon { display: inline-block; vertical-align: -4px; margin-inline-end: 5px; color: var(--ms-primary); }
+.museum-root .museum-topics-icon svg { display: block; }
+.museum-root .museum-topics-growth,
+.museum-root .museum-topics-icon.has-growth svg { display: none; }
+.museum-root .museum-topics-icon.has-growth .museum-topics-growth { display: block; }
+.reduce-motion .museum-root .museum-topics-icon.has-growth svg { display: block; }
+.reduce-motion .museum-root .museum-topics-icon.has-growth .museum-topics-growth { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .museum-root .museum-topics-icon.has-growth svg { display: block; }
+  .museum-root .museum-topics-icon.has-growth .museum-topics-growth { display: none; }
+}
+
+.museum-root #canvas-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.museum-fallback {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 16px;
+  z-index: 5;
+}
+
+.exhibition-panel:not(.open) {
+  display: none;
+}
+
+.tracer-btn, .tracer-chip, .link-btn, .spec-btn {
+  min-height: 44px;
+}
+
+/* Segmented switch. CONTENT (orange Works, light blue Topics) is the pair of tabs at the top of the page; see .museum-tabs.
+   Segment widths are CSS variables. */
+.dock-switch {
+  --switch-orange: #FF5F05;
+  --switch-navy: #13294B;
+  --seg1: 40px;
+  --seg2: 58px;
+  --thumb-bg: var(--switch-navy);
+  --thumb-ink: #ffffff;
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--seg1) var(--seg2);
+  align-items: stretch;
+  isolation: isolate;
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  flex: 0 0 auto;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-border);
+  background: var(--surface-soft);
+  user-select: none;
+}
+.dock-switch--content {
+  --seg1: 52px;
+  --seg2: 60px;
+  --thumb-bg: var(--switch-orange);
+  --thumb-ink: var(--switch-navy);
+}
+.dock-switch--content[data-content="streams"] {
+  --thumb-bg: var(--streams, #8cc0fa);
+  --thumb-ink: var(--streams-ink, #13294B);
+}
+.dock-switch-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: var(--seg1);
+  border-radius: 999px;
+  background: var(--thumb-bg);
+  box-shadow: 0 1px 2px rgba(19, 41, 75, 0.2);
+  transition: transform 200ms ease, width 200ms ease;
+  z-index: 0;
+  pointer-events: none;
+}
+.dock-switch[data-view="details"] .dock-switch-thumb,
+.dock-switch[data-content="streams"] .dock-switch-thumb {
+  width: var(--seg2);
+  transform: translateX(var(--seg1));
+}
+.dock-switch-btn {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dock-switch-btn[aria-checked="true"] {
+  color: var(--thumb-ink);
+}
+.dock-switch-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.museum-root.look-night .dock-switch--view .dock-switch-thumb {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-switch-thumb { transition: none; }
+}
+.reduce-motion .dock-switch-thumb { transition: none; }
+.high-contrast .museum-root .dock-switch {
+  border-width: 2px;
+  background: var(--panel-bg);
+}
+.high-contrast .museum-root .dock-switch-thumb {
+  box-shadow: none;
+  outline: 2px solid var(--switch-navy);
+  outline-offset: -2px;
+}
+.high-contrast .museum-root.look-night .dock-switch-thumb {
+  outline-color: #ffffff;
+}
+:root.large-text .dock-switch { --seg1: 40px; --seg2: 56px; }
+:root.large-text .dock-switch--content { --seg1: 50px; --seg2: 60px; }
+:root.large-text .dock-switch-btn { font-size: 13px; }
+.evo-row-trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.evo-spark-svg { display: block; flex: none; }
+#dockMoreBtn { display: none; }
+.dock-more { display: contents; }
+
+/* Replay and Gallery Day removed at every width (the script still binds them). */
+#replayBtn,
+#lookBtn {
+  display: none !important;
+}
+
+/* High contrast: less glass, stronger ink */
+.high-contrast .museum-root {
+  --panel-bg: var(--bg, #fff);
+  --panel-border: var(--line, #000);
+  --ink-primary: var(--ink, #000);
+  --ink-secondary: var(--ink, #000);
+  --ink-muted: var(--muted, #222);
+  --museum-bg: #ffffff;
+}
+.high-contrast .museum-root.look-night {
+  --panel-bg: var(--bg, #000);
+  --panel-border: var(--line, #fff);
+  --ink-primary: var(--ink, #fff);
+  --ink-secondary: var(--ink, #fff);
+  --ink-muted: var(--muted, #ddd);
+  --museum-bg: #000000;
+}
+.high-contrast .museum-root .exhibition-panel,
+.high-contrast .museum-root .floor-nav,
+.high-contrast .museum-root .control-dock,
+.high-contrast .museum-root .specimen-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: var(--panel-bg);
+  border-width: 2px;
+}
+
+/* Mobile (390px phone under the MoCHI top bar).
+   Phone landscape is often wider than 640px (e.g. 844×390), so also apply when the viewport is short. */
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
+  .museum-root { --museum-dock-h: 108px; }
+
+  /* Stack header + floor chips in one top block, below the MoCHI app bar. */
+  .museum-chrome-top {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: auto;
+    max-height: calc(100% - var(--museum-dock-h) - 20px - var(--explore-h, var(--tracer-h, 0px)));
+    overflow: hidden;
+    pointer-events: none;
+    transition: max-height .45s ease;
+  }
+  /* A chosen category keeps the list in the top half and leaves the museum in the lower half. */
+  .museum-root.is-cat-split .museum-chrome-top {
+    height: calc(50% - 8px);
+    max-height: calc(50% - 8px);
+  }
+  .museum-chrome-top > * { pointer-events: auto; }
+  .exhibition-panel.open { width: 100%; }
+  .exhibition-panel.open .panel-body, .exhibition-panel.open .specimen-card { min-width: 0; max-width: 100%; }
+
+  .exhibition-panel {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    align-self: flex-start;
+    width: auto;
+    max-width: 100%; /* never wider than the phone: it used to grow to its widest line and get cut off on the right */
+    box-sizing: border-box;
+    height: auto;
+    max-height: 100%;
+    min-height: 0;
+    padding: 8px 10px 6px;
+    z-index: auto;
+  }
+  /* The open card reaches at most half the screen, so the tower stays in view under it. */
+  .exhibition-panel.open {
+    max-height: 50dvh;
+  }
+  .exhibition-panel:not(.open) .panel-body { display: none; }
+  /* Closed Details should not leave a "MUSEUM OF CHI" header bar over the scene. */
+  .exhibition-panel:not(.open) { display: none; }
+  .exhibition-panel.open .panel-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .exhibition-panel .panel-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--panel-bg);
+    padding-bottom: 2px;
+    min-height: 0;
+    align-items: center;
+  }
+  .exhibition-panel .panel-head.sr-only {
+    position: absolute !important;
+    top: auto;
+    padding: 0;
+    background: none;
+    min-height: 0;
+  }
+  .exhibition-panel .panel-sub { display: none; }
+  .big-num { font-size: 28px; }
+
+  .museum-explore {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    transform: none;
+  }
+  /* One compact, horizontally scrolling row of labels so the 3D tower stays visible. */
+  .museum-key {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    max-height: 52px;
+    padding: 2px 6px;
+    gap: 0 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .museum-key-item {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 2px 8px;
+    flex: 0 0 auto;
+  }
+  .tracer-bar { padding: 4px 6px; }
+  .specimen-card { gap: 4px; }
+  /* The floor list stays for screen readers and keys 1–5 / Home; the years are the dock. */
+  .control-dock {
+    flex-wrap: nowrap; /* one row: the years */
+    align-items: center;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    transform: none;
+    padding: 6px;
+    gap: 4px;
+    z-index: 22;
+    min-height: 56px;
+    max-height: none;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  .control-dock > .dock-btn {
+    min-height: 44px;
+    min-width: 44px;
+    height: 44px;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+    flex: 0 0 44px;
+    position: relative;
+  }
+  #dockMoreBtn .dock-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .control-dock .dock-icon {
+    width: 22px;
+    height: 22px;
+  }
+  #dockMoreBtn { display: none !important; }
+  .dock-more { display: none !important; }
+  .control-dock { overflow-x: clip; overflow-y: visible; max-width: 100%; min-width: 0; flex-wrap: nowrap; }
+  #skipIntroBtn {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px + var(--tracer-h, 0px)); /* above the colour key and the topic search (#123) */
+    z-index: 24;
+    width: auto;
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 12px;
+    flex: none;
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+
+  /* 16px stops iOS Safari from zooming the page when the field is focused */
+  .tracer-input, .tracer-bar input, .museum-root input { font-size: 16px; }
+
+  @media (orientation: landscape) {
+    .control-dock { padding: 4px 8px; min-height: 0; }
+    /* Keep the card short and unclipped: year chips in the dock already change floors. */
+    .exhibition-panel.open,
+    .exhibition-panel.open .specimen-card {
+      max-height: 96px;
+      overflow: hidden;
+    }
+    .exhibition-panel.open .year-summary,
+    .exhibition-panel.open .spec-paper-list,
+    .exhibition-panel.open .spec-more-btn,
+    .exhibition-panel.open .spec-list-count,
+    .exhibition-panel.open .spec-year-tabs {
+      display: none;
+    }
+    .exhibition-panel.open .specimen-sub {
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .museum-key {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-height: 52px;
+      padding: 2px 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .museum-key-item { min-height: 44px; padding-top: 2px; padding-bottom: 2px; flex: 0 0 auto; }
+    .tracer-bar { padding: 4px 6px; }
+    .floor-caption { max-width: min(560px, calc(100% - 24px)); }
+  }
+
+  .specimen-card {
+    left: auto;
+    right: auto;
+    width: auto;
+    transform: none;
+    bottom: auto;
+    max-height: none;
+  }
+}
+
+@media (min-width: 641px)
+ {
+  .exhibition-panel .panel-body { display: block !important; }
+}
+
+.high-contrast .museum-root .link-btn,
+.high-contrast .museum-root .panel-kicker,
+.high-contrast .museum-root .stage-pill,
+.high-contrast .museum-root .of-total,
+.high-contrast .museum-root .panel-sub,
+.high-contrast .museum-root .section-kicker,
+.high-contrast .museum-root .zoom-badge,
+.high-contrast .museum-root .tracer-head,
+.high-contrast .museum-root .tracer-status {
+  color: var(--ink-primary);
+}
+.high-contrast .museum-root .link-btn {
+  background: var(--surface-soft);
+  border: 1px solid var(--panel-border);
+}
+
+/* Intro gesture caption: light in-scene annotation, same type as the floor plaques,
+   centered just below the first floor (JS projects the position). */
+.museum-gesture-caption {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  z-index: 18;
+  pointer-events: none;
+  box-sizing: border-box;
+  margin: 0;
+  max-width: min(36rem, calc(100% - 24px));
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow:
+    0 0 8px var(--museum-bg),
+    0 0 3px var(--museum-bg),
+    0 1px 2px var(--museum-bg);
+  opacity: 1;
+  transition: opacity 280ms ease;
+}
+.museum-gesture-caption.is-out {
+  opacity: 0;
+}
+.museum-gesture-caption[hidden] {
+  display: none !important;
+}
+@media (min-width: 641px) {
+  .museum-gesture-caption {
+    max-width: min(28rem, calc(100% - 520px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .museum-gesture-caption {
+    transition: none;
+  }
+}
+.reduce-motion .museum-gesture-caption {
+  transition: none;
+}
+.high-contrast .museum-root .museum-gesture-caption {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--ink-primary);
+  font-weight: 700;
+  text-shadow:
+    0 0 6px var(--museum-bg),
+    0 0 2px var(--museum-bg);
+}
+
+/* Touch: only the 3D canvas captures gestures (orbit). Details, the dock, the
+   stream bar and text panels must keep pan + pinch-zoom so the page can be
+   zoomed back out smoothly. Do not use touch-action: manipulation here — that
+   disables pinch-zoom. */
+.museum-root.is-3d #canvas-wrap canvas {
+  touch-action: none;
+}
+.museum-root.is-details #canvas-wrap,
+.museum-root.is-details #canvas-wrap canvas,
+.museum-root .exhibition-panel,
+.museum-root .museum-explore,
+.museum-root .tracer-bar,
+.museum-root .control-dock,
+.museum-root .museum-chrome-top,
+.museum-root .museum-key,
+.museum-root .floor-caption,
+.museum-root .specimen-card {
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+.high-contrast .museum-root .evo-growth {
+  color: var(--ink-primary) !important;
+}
+.high-contrast .museum-root .tracer-btn {
+  background: var(--trace, #FF5F05);
+  color: #000000;
+  border-color: #000000;
+}
+
+/* Desktop: the 3D museum uses the whole window instead of the 640 px phone column (the floors panel and the
+   control dock then sit beside the tower instead of on top of it). */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .app.museum-on { max-width: none; }
+}
+
+/* "More papers" under a stream's year list (20 at a time) */
+.museum-root .spec-more-btn {
+  display: block; width: 100%; margin: 8px 0 2px; min-height: 40px; padding: 8px 12px;
+  border: 1px solid var(--panel-border); border-radius: 10px; background: var(--surface-soft);
+  color: var(--ink-primary); font: 600 12px var(--font-ui, inherit); cursor: pointer;
+}
+.museum-root .spec-more-btn:hover { background: var(--surface-hover); }
+.museum-root .spec-more-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+
+/* Keep Details / Streams / the dock inside the viewport on a phone. Long paper
+   titles and "Year summary · generated from these abstracts" used to set a
+   min-content width wider than 390px and push the page sideways (users then
+   pinched to zoom back out). */
+.museum-root,
+.museum-root .exhibition-panel,
+.museum-root .exhibition-panel.open,
+.museum-root .panel-body,
+.museum-root .specimen-card,
+.museum-root .museum-explore,
+.museum-root .tracer-bar,
+.museum-root .tracer-form,
+.museum-root .control-dock,
+.museum-root .museum-chrome-top,
+.museum-root .year-summary,
+.museum-root .spec-paper-item,
+.museum-root .spec-paper-main {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.museum-root .year-summary-kicker,
+.museum-root .year-summary p,
+.museum-root .spec-paper-title,
+.museum-root .specimen-title,
+.museum-root .spec-shared-tags,
+.museum-root .panel-kicker,
+.museum-root .tracer-input {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.museum-root .spec-shared-tags,
+.museum-root .year-summary-kicker {
+  white-space: normal;
+}
+
+/* ============================================================
+   MoCHI Soft Material (warm) for the Museum's controls: tabs, pills, search, colour key,
+   year row, buttons and the details card. Source: "MoCHI Soft Material warm" (tokens.css, components/bundle.css).
+   The 3D canvas, its background (--museum-bg) and every colour drawn inside it are not touched.
+   ============================================================ */
+
+/* The system's roles, under their own names so nothing else in the app picks them up. */
+.museum-root {
+  --ms-surface: #ffffff;
+  --ms-surface-sunk: #fbf8f5;
+  --ms-surface-muted: #f7f3ef;
+  --ms-chip: #f5f0eb;
+  --ms-ink: #1f2a44;
+  --ms-ink-muted: #5c6375;
+  --ms-ink-tab: #666c7d;
+  --ms-ink-faint: #b9b6b8;
+  --ms-line: #f1ece7;
+  --ms-line-strong: #e5ddd5;
+  --ms-primary: #b05e34;
+  --ms-on-primary: #ffffff;
+  --ms-primary-soft: #fcede3;
+  --ms-on-primary-soft: #7a3d1d;
+  --ms-primary-line: #f2d5c2;
+  --ms-hairline: 0 0 0 1px #eee8e2;
+  --ms-pop: 0 6px 18px rgba(31, 42, 68, 0.06);
+  --ms-font: "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.museum-root.look-night {
+  --ms-surface: #16181f;
+  --ms-surface-sunk: #1c1f27;
+  --ms-surface-muted: #232631;
+  --ms-chip: #282b36;
+  --ms-ink: #eeeae6;
+  --ms-ink-muted: #b3b0b4;
+  --ms-ink-tab: #a6a4ab;
+  --ms-ink-faint: #6c6f7a;
+  --ms-line: #282b36;
+  --ms-line-strong: #363a47;
+  --ms-primary: #f0a57a;
+  --ms-on-primary: #3a1a08;
+  --ms-primary-soft: #3a2a22;
+  --ms-on-primary-soft: #f6d3be;
+  --ms-primary-line: #5a4032;
+  --ms-hairline: 0 0 0 1px #282b36;
+  --ms-pop: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+/* High contrast keeps the app's own ink and ground: every role collapses onto them. */
+.high-contrast .museum-root,
+.high-contrast .museum-root.look-night {
+  --ms-surface: var(--bg, #fff);
+  --ms-surface-sunk: var(--bg, #fff);
+  --ms-surface-muted: var(--bg, #fff);
+  --ms-chip: var(--bg, #fff);
+  --ms-ink: var(--ink, #000);
+  --ms-ink-muted: var(--ink, #000);
+  --ms-ink-tab: var(--ink, #000);
+  --ms-ink-faint: var(--ink, #000);
+  --ms-line: var(--line, #000);
+  --ms-line-strong: var(--line, #000);
+  --ms-primary: var(--ink, #000);
+  --ms-on-primary: var(--bg, #fff);
+  --ms-primary-soft: var(--bg, #fff);
+  --ms-on-primary-soft: var(--ink, #000);
+  --ms-primary-line: var(--ink, #000);
+  --ms-hairline: 0 0 0 1px var(--line, #000);
+  --ms-pop: 0 0 0 0 transparent;
+}
+/* The Museum's older variables now read from those roles, so every panel, list and badge follows. One accent in both tabs. */
+:root:not(.high-contrast) .museum-root,
+:root:not(.high-contrast) .museum-root.look-stone,
+:root:not(.high-contrast) .museum-root.look-night,
+:root:not(.high-contrast) .museum-root.is-streams,
+:root:not(.high-contrast) .museum-root.look-night.is-streams {
+  --panel-bg: var(--ms-surface);
+  --panel-border: var(--ms-line-strong);
+  --panel-shadow: var(--ms-hairline), var(--ms-pop);
+  --ink-primary: var(--ms-ink);
+  --ink-secondary: var(--ms-ink-muted);
+  --ink-muted: var(--ms-ink-muted);
+  --surface-soft: var(--ms-chip);
+  --surface-hover: var(--ms-line);
+  --accent: var(--ms-primary);
+  --accent-soft: var(--ms-primary-soft);
+}
+.museum-root { --font-ui: var(--ms-font); }
+
+/* The light gallery wall is white: --museum-bg above, and the same colour on the 3D scene in the script. The dark one is unchanged. */
+
+/* The page's own controls sit straight on the wall: no cards, no pills. Only the details card is a surface. */
+.museum-root .tracer-bar,
+.museum-root .museum-key,
+.museum-root .control-dock {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.museum-root .exhibition-panel,
+.museum-root .specimen-card {
+  background: var(--ms-surface);
+  border: 0;
+  box-shadow: var(--ms-hairline), var(--ms-pop);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.museum-root .museum-explore { gap: 8px; }
+
+/* ---- Tabs: Works / Topics at the top of the page, with one line saying what the current tab shows.
+   Plain text tabs: the selected one is bold ink with an accent underline as wide as its label. ---- */
+.museum-root .museum-tabs {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+}
+.museum-root .museum-tabs .dock-switch--content {
+  grid-template-columns: auto auto;
+  column-gap: 28px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.museum-root .museum-tabs .dock-switch-thumb { display: none; }
+.museum-root .museum-tabs .dock-switch-btn {
+  min-width: 56px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: var(--ms-ink-tab);
+  font: 400 17px/26px var(--ms-font);
+}
+.museum-root .museum-tabs .dock-switch-btn[aria-checked="true"] { color: var(--ms-ink); font-weight: 700; }
+.museum-root .museum-tabs .dock-switch-btn[aria-checked="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ms-primary);
+}
+.museum-root .museum-tabs .dock-switch-btn:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+/* Stretch each tab's hit area sideways into the gap, so the pair is one 44px-tall target row. */
+.museum-root .museum-tabs .dock-switch-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0 -14px;
+}
+/* A short divider centred in the gap between Works and Topics: two sides of one switch (Yun 2026-12-03). It is drawn
+   by Topics' hit-area layer, which starts 14px left of the label, halfway across the 28px gap. */
+.museum-root .museum-tabs .dock-switch-btn + .dock-switch-btn::after {
+  left: -14px;
+  --ms-tab-rule: color-mix(in srgb, var(--ms-ink) 45%, transparent);
+  background: linear-gradient(var(--ms-tab-rule), var(--ms-tab-rule)) left center / 1.5px 11px no-repeat;
+}
+
+/* ---- The two meta lines under the tabs: what the tab shows, and the floor being built. Plain text. ---- */
+.museum-root .museum-tab-desc,
+.museum-root .floor-caption {
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ms-ink-muted);
+  font: 400 13px/21px var(--ms-font);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+/* The floor caption sits in the tab column, placed by the layout (no script). */
+.museum-root .floor-caption {
+  position: static;
+  width: auto;
+  max-width: none;
+  justify-content: center;
+  color: var(--ms-ink);
+}
+
+/* ---- Search bar: the field itself, on every screen. Trace appears once there is text. ---- */
+.museum-root:not(.is-streams) .tracer-bar { display: none; }
+.museum-root .tracer-bar .tracer-form {
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding-left: 14px;
+  border-radius: 12px;
+  background: var(--ms-chip);
+}
+.museum-root .tracer-form:focus-within { box-shadow: inset 0 0 0 1px var(--ms-primary); }
+.museum-root .trace-search-icon { flex: none; color: var(--ms-ink-muted); }
+.museum-root .tracer-input,
+.museum-root .tracer-input:focus {
+  padding: 8px 12px 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ms-ink);
+  caret-color: var(--ms-primary);
+  font-family: var(--ms-font);
+}
+.museum-root .tracer-input::placeholder { color: var(--ms-ink-muted); font-size: 16px; }
+.museum-root .tracer-input::-webkit-search-cancel-button { display: none; }
+.museum-root .tracer-btn {
+  min-width: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ms-primary);
+  font: 500 15px/22px var(--ms-font);
+}
+.museum-root .tracer-btn:hover { opacity: 1; background: var(--ms-primary-soft); }
+.museum-root .tracer-input:placeholder-shown ~ .tracer-btn { display: none; }
+@media (max-width: 899px) {
+  .museum-root .museum-explore { left: 16px; right: 16px; width: auto; transform: none; }
+  .museum-root .orcid-stream-offer { display: none; }
+}
+.museum-root .orcid-stream-offer { margin: 0; }
+.museum-root .orcid-stream-chip {
+  gap: 8px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ms-primary);
+  font: 400 15px/22px var(--ms-font);
+}
+.museum-root .orcid-stream-chip:hover { background: var(--ms-primary-soft); }
+/* "opens elsewhere" mark after the label, drawn in the text colour */
+.museum-root .orcid-stream-chip::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---- Stream rail: text items. The chosen one is bold ink with an underline in its stream's colour (--c). ---- */
+.museum-root .museum-key { gap: 0 20px; }
+.museum-root .museum-key-item {
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ms-ink-tab);
+  font: 400 15px/22px var(--ms-font);
+}
+.museum-root .museum-key-item:hover,
+.museum-root .museum-key-item:focus-visible { color: var(--ms-ink); }
+.museum-root .museum-key-item[aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--c, var(--ms-primary));
+  color: var(--ms-ink);
+  font-weight: 700;
+}
+
+/* ---- Buttons: pills in the system's four weights. ---- */
+/* Ghost: Skip intro, Back and the other card buttons. */
+.museum-root #skipIntroBtn,
+.museum-root .spec-btn {
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ms-surface);
+  box-shadow: inset 0 0 0 1px var(--ms-line-strong);
+  color: var(--ms-ink);
+  font: 500 13px/20px var(--ms-font);
+  letter-spacing: 0.1px;
+}
+.museum-root #skipIntroBtn { gap: 6px; padding: 0 16px 0 12px; }
+.museum-root #skipIntroBtn .dock-icon { width: 18px; height: 18px; color: var(--ms-primary); }
+.museum-root #skipIntroBtn:hover,
+.museum-root .spec-btn:hover { background: var(--ms-chip); }
+/* Filled: the one main action on a card. */
+.museum-root .spec-btn.primary,
+.museum-root .spec-btn.primary:hover {
+  background: var(--ms-primary);
+  box-shadow: none;
+  color: var(--ms-on-primary);
+}
+/* Text: Reset, Show all, Clear, Full View. */
+.museum-root .link-btn { padding: 2px 8px; color: var(--ms-primary); font: 500 12px/18px var(--ms-font); }
+/* Tonal: add a paper to your topic; filled once added. */
+.museum-root .spec-add-btn { border: 0; border-radius: 999px; background: var(--ms-primary-soft); color: var(--ms-on-primary-soft); }
+.museum-root .spec-add-btn:hover { color: var(--ms-on-primary-soft); filter: brightness(0.96); }
+.museum-root .spec-add-btn.added { background: var(--ms-primary); color: var(--ms-on-primary); }
+/* Icon button: close the details card. */
+.museum-root .panel-close { border: 0; background: transparent; color: var(--ms-ink-muted); }
+.museum-root .panel-close:hover,
+.museum-root .panel-close:focus-visible { background: var(--ms-chip); }
+.museum-root :is(.tracer-btn, .orcid-stream-chip, .spec-btn, .link-btn, .spec-add-btn, .panel-close, .museum-key-item, #skipIntroBtn):focus-visible {
+  outline: 2px solid var(--ms-primary);
+  outline-offset: 2px;
+}
+
+/* ---- Type scale for the whole page, four steps and no others:
+     17/26  titles: the Works / Topics tabs, a card's title
+     15/22  items: colour-key tabs, year labels on both time axes, paper titles, topic rows, Trace, the ORCID link
+     13/21  secondary: the tab description, floor caption, a card's summary text, button labels
+     12/18  meta: counts, authors, the card's breadcrumb, section labels
+   The search field alone is 16px, because iOS Safari zooms the page on anything smaller.
+   Inside the details card: sentence case, and lists are rows split by hairlines instead of boxes. ---- */
+.museum-root .exhibition-panel { border-radius: 16px; }
+/* Content runs to the card's edge. Only the top of the card keeps clear of the close button: the first row of a
+   paper or topic view, and (through a floated spacer) the first lines of the overview. */
+.museum-root .exhibition-panel .panel-body { padding-right: 0; }
+.museum-root .specimen-top { padding-right: 44px; justify-content: flex-start; }
+.museum-root .specimen-card.is-works-list .specimen-top { display: none; }
+.museum-root #museum-panel-home::before { content: ""; float: right; width: 40px; height: 34px; }
+/* Back: an arrow, no label (its name is in aria-label). */
+.museum-root .spec-btn.spec-back,
+.museum-root .specimen-top .spec-btn.spec-back {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  padding: 0;
+  justify-content: center;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ms-ink);
+}
+.museum-root .spec-btn.spec-back:hover { background: var(--ms-chip); }
+.museum-root .spec-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.museum-root .specimen-title { font: 500 17px/26px var(--ms-font); color: var(--ms-ink); text-wrap: balance; outline: none; } /* focused by script only */
+.museum-root .specimen-sub { font: 400 13px/21px var(--ms-font); color: var(--ms-ink-muted); }
+/* These lines carry an inline 11px from the script; the meta size wins here. */
+.museum-root #specimenMeta,
+.museum-root .specimen-card [style*="font-size:11px"] { font-size: 12px !important; line-height: 18px !important; }
+.museum-root .section-kicker,
+.museum-root .panel-kicker,
+.museum-root .of-total,
+.museum-root .specimen-badge {
+  font: 500 12px/18px var(--ms-font);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.museum-root .specimen-badge { padding: 0; border-radius: 0; background: transparent; color: var(--ms-ink-muted); }
+.museum-root .zoom-badge { padding: 3px 10px; font: 400 12px/18px var(--ms-font); }
+.museum-root .tracer-status,
+.museum-root .spec-list-count,
+.museum-root .evo-row-spark { font: 400 12px/18px var(--ms-font); color: var(--ms-ink-muted); }
+
+/* Years on a card: one short row of counts; on the open card the chosen year is in the accent. */
+.museum-root .spec-year-tabs { gap: 0; margin: 0; }
+.museum-root .spec-yr-tab,
+.museum-root .spec-yr-tab.active,
+.museum-root.is-streams .spec-yr-tab.active {
+  align-items: flex-start;
+  gap: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--ms-ink-muted);
+}
+.museum-root .spec-yr-tab:hover { color: var(--ms-ink); }
+.museum-root .spec-yr-label { font-size: 11px; line-height: 16px; font-weight: 500; }
+.museum-root .spec-yr-count { font-size: 15px; line-height: 20px; font-weight: 600; opacity: 1; color: var(--ms-ink); }
+.museum-root .specimen-card .spec-yr-tab.active :is(.spec-yr-label, .spec-yr-count) { color: var(--ms-primary); }
+.museum-root .spec-yr-tab:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 1px; border-radius: 6px; }
+
+/* Quiet strips: the year summary and the floor bars sit on the warm off-white, with no outline. */
+.museum-root .year-summary,
+.museum-root .floor-bars { border: 0; border-radius: 14px; background: var(--ms-surface-sunk); }
+.museum-root .year-summary { padding: 0 12px; }
+.museum-root .year-summary-kicker { font: 500 13px/20px var(--ms-font); letter-spacing: 0; text-transform: none; color: var(--ms-ink); }
+.museum-root .year-summary p { font: 400 13px/21px var(--ms-font); color: var(--ms-ink-muted); }
+.museum-root .year-summary strong { color: var(--ms-ink); font-weight: 500; }
+
+/* Paper list: title, one meta line, one small tonal button; a hairline between rows. */
+.museum-root .spec-paper-list { gap: 0; }
+.museum-root .spec-paper-item,
+.museum-root .spec-paper-item:hover,
+.museum-root .spec-paper-item.is-added {
+  gap: 12px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--ms-line);
+  border-radius: 0;
+  background: transparent;
+}
+.museum-root .spec-paper-item:last-child { border-bottom: 0; }
+.museum-root .spec-paper-main { gap: 2px; }
+.museum-root .spec-paper-title { font: 500 15px/22px var(--ms-font); color: var(--ms-ink); }
+.museum-root .spec-paper-title:hover { color: var(--ms-primary); }
+.museum-root .spec-paper-authors,
+.museum-root .spec-paper-meta,
+.museum-root .spec-shared-tags { font: 400 12px/18px var(--ms-font); color: var(--ms-ink-muted); }
+.museum-root .spec-add-btn { width: 28px; height: 28px; margin-top: 0; }
+.museum-root .spec-more-btn {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ms-surface);
+  box-shadow: inset 0 0 0 1px var(--ms-line-strong);
+  color: var(--ms-ink);
+  font: 500 13px/20px var(--ms-font);
+}
+.museum-root .spec-more-btn:hover { background: var(--ms-chip); }
+
+/* Category and topic rows in the panel. */
+.museum-root .legend-row { padding: 3px 8px; border-radius: 8px; }
+.museum-root .legend-rows { gap: 0; }
+@media (pointer: coarse) { .museum-root .legend-row { min-height: 44px; padding-block: 0; } }
+.museum-root .legend-row:hover { background: var(--ms-chip); }
+.museum-root .legend-row.is-focused { background: var(--ms-primary-soft); }
+.museum-root .legend-label,
+.museum-root .evo-row-top { font: 500 14px/20px var(--ms-font); color: var(--ms-ink); }
+.museum-root .legend-row.is-focused :is(.legend-label, .evo-row-top) { color: var(--ms-on-primary-soft); }
+.museum-root .legend-num { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--ms-ink-muted); }
+.museum-root .custom-del-btn { font-size: 12px; border-radius: 999px; }
+
+/* Bridges from your topic to the built-in ones. */
+.museum-root .spec-bridge-head { font: 500 13px/20px var(--ms-font); letter-spacing: 0; color: var(--ms-ink); }
+.museum-root .spec-bridge-head span,
+.museum-root .spec-bridge-share { font: 400 12px/18px var(--ms-font); color: var(--ms-ink-muted); }
+.museum-root .spec-bridge-pill { border: 0; border-radius: 14px; background: var(--ms-surface-sunk); font: 500 15px/22px var(--ms-font); }
+.museum-root .spec-bridge-pill:hover { background: var(--ms-chip); }
+/* Name on the first line, its share of your papers as a meta line under it: long names no longer wrap beside it. */
+.museum-root .spec-bridge-pill { flex-wrap: wrap; row-gap: 0; padding: 10px 12px; }
+.museum-root .spec-bridge-share { order: 3; flex-basis: 100%; padding-left: 18px; white-space: normal; }
+.museum-root .evo-growth { font-size: 12px !important; line-height: 18px; } /* the script sets 10.5px inline */
+
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
+  /* 16px screen margins for the controls that sit on the wall. */
+  .museum-root .museum-explore,
+  .museum-root .control-dock { left: 16px; right: 16px; }
+  .museum-root .museum-key { padding: 0; gap: 0 16px; max-height: none; }
+  /* the card lines up with the other controls: 16px from the screen edge */
+  .museum-root .museum-chrome-top { left: 16px; right: 16px; }
+  .museum-root .exhibition-panel { padding: 12px 16px; }
+  /* In the top block, above the details card. */
+  .museum-root .museum-tabs {
+    position: static;
+    transform: none;
+    align-self: center;
+    flex: none;
+  }
+}
+/* Short landscape: no room for the description line between the tabs and the search. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .museum-root .museum-tab-desc { display: none; }
+}
+
+/* ---- #207 VoiceOver: Explore as list + intro Play/Pause, grouped with Skip (keeps #204's dock: no timeline bar). ---- */
+.museum-root .museum-a11y-ctrls { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.museum-root .museum-a11y-ctrls .dock-icon-btn {
+  min-width: 44px; min-height: 44px; width: 44px; height: 44px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 999px; background: var(--ms-surface); color: var(--ms-ink);
+  box-shadow: inset 0 0 0 1px var(--ms-line-strong);
+}
+.museum-root .museum-a11y-ctrls .dock-icon-btn .dock-icon { width: 20px; height: 20px; fill: currentColor; }
+.museum-root #museumListBtn .dock-icon { fill: none; }
+.museum-root #introPlayBtn .dock-icon path { display: none; }
+.museum-root #introPlayBtn[data-state="pause"] .ip-pause,
+.museum-root #introPlayBtn:not([data-state]) .ip-pause,
+.museum-root #introPlayBtn[data-state="play"] .ip-play { display: inline; }
+.museum-root .museum-a11y-ctrls .dock-icon-btn:hover { background: var(--ms-chip); }
+.museum-root .museum-a11y-ctrls .dock-icon-btn:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
+  /* Phone: the years fill the dock row, so the three sit where Skip used to, above the key and topic search. */
+  .museum-root .control-dock > .museum-a11y-ctrls {
+    position: absolute; right: 0; bottom: calc(100% + 8px + var(--tracer-h, 0px)); z-index: 24;
+  }
+  .museum-root .museum-a11y-ctrls #skipIntroBtn { position: static; }
+}
+/* The list of floors inside the details card */
+.museum-root .museum-list { display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; }
+.museum-root .museum-list::-webkit-scrollbar { display: none; }
+/* Works by year: one compact table, kinds of work by CHI '23–'26. */
+.museum-root .museum-list-table { width: calc(100% - 36px); /* clear of the panel's Close button */ border-collapse: collapse; font: 400 13px/18px var(--ms-font); color: var(--ms-ink); font-variant-numeric: tabular-nums; }
+.museum-root .museum-list-table th,
+.museum-root .museum-list-table td { padding: 0; text-align: right; }
+.museum-root .museum-list-table thead th { padding: 0 8px 4px; font-weight: 600; color: var(--ms-ink-muted, inherit); border-bottom: 1px solid var(--ms-line, rgba(0,0,0,.12)); }
+.museum-root .museum-list-table abbr { text-decoration: none; }
+.museum-root .museum-list-table tbody th { text-align: left; font-weight: 500; padding-right: 6px; white-space: nowrap; }
+.museum-root .museum-list-table tbody th .legend-dot { display: inline-block; margin-right: 7px; vertical-align: 1px; }
+.museum-root .museum-list-cat {
+  width: 100%; min-height: 30px; padding: 0 8px; display: block; text-align: right;
+  border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.museum-root .museum-list-cat:hover { background: var(--ms-chip); }
+.museum-root .museum-list-cat:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -2px; }
+.museum-root .museum-list-none { display: block; padding: 0 8px; color: var(--ms-ink-muted, inherit); }
+.museum-root .museum-list-total th,
+.museum-root .museum-list-total td { padding: 5px 8px 0; font-weight: 600; border-top: 1px solid var(--ms-line, rgba(0,0,0,.12)); }
+.museum-root .museum-list-total th { padding-left: 0; }
+.museum-root .museum-list-future {
+  align-self: flex-start; min-height: 30px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--ms-ink); font: 500 13px/18px var(--ms-font); cursor: pointer;
+}
+.museum-root .museum-list-future:hover { background: var(--ms-chip); }
+.museum-root .museum-list-future:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 1px; }
+.museum-root .museum-list-n { margin-left: 6px; color: var(--ms-ink-muted, inherit); font-variant-numeric: tabular-nums; }
+/* Touch screens keep 44px targets. */
+@media (pointer: coarse) {
+  .museum-root .museum-list-cat,
+  .museum-root .museum-list-future { min-height: 44px; }
+}
+.museum-root .exhibition-panel.open .specimen-card .museum-list { max-height: 46vh; overflow-y: auto; }
+/* #207: on phones the intro caption sits higher so it never runs under List / Play-Pause / Skip. */
+@media (max-width: 640px) {
+  .museum-root .museum-gesture-caption { top: 47%; }
+}
+
+
+/* ============================================================
+   Desktop streams panel (#212).
+   Desktop (900px+): streams are a vertical list on the right, custom first.
+   ============================================================ */
+.museum-root > .museum-key {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 86px;
+  z-index: 21;
+  width: min(560px, calc(100% - 16px));
+  box-sizing: border-box;
+}
+@media (max-width: 899px) {
+  .museum-root > .museum-key {
+    left: 16px;
+    right: 16px;
+    width: auto;
+    transform: none;
+  }
+}
+
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
+  .museum-root > .museum-key {
+    left: 16px;
+    right: 16px;
+    width: auto;
+    transform: none;
+  }
+}
+
+/* Desktop: search stays at the bottom above the dock; streams list on the right. */
+@media (min-width: 900px) {
+  .museum-root .museum-explore {
+    left: 24px;
+    right: 336px;
+    top: auto;
+    transform: none;
+    width: auto;
+    max-width: 720px;
+    margin-inline: auto; /* centred in the room left of the streams list, not stuck to the left edge */
+  }
+  .museum-root > .museum-key,
+  .museum-root .museum-key {
+    position: absolute;
+    top: 96px;
+    right: 16px;
+    left: auto;
+    bottom: calc(var(--museum-dock-h, 60px) + 16px);
+    transform: none;
+    width: 300px;
+    max-width: calc(100% - 48px);
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 0;
+    max-height: none;
+    padding: 8px 0 12px;
+    z-index: 21;
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    border-bottom: 0;
+  }
+  .museum-root .museum-key-rail { display: contents; }
+  .museum-root .museum-key-head,
+  .museum-root .museum-key-hint { padding: 0 12px; }
+  .museum-root .museum-key-own .museum-key-item { flex: 1; width: auto; }
+  .museum-root .museum-key-item {
+    width: 100%;
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    justify-content: flex-start;
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+  .museum-root .control-dock {
+    left: 24px;
+    right: 336px;
+    transform: none;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* ---- Saved papers and saved authors (#233, #245) ----
+   Markers on a paper ("Saved paper", "By Yun Huang, saved"), saved names in the author line, and one toggle
+   per author. Toggles are 44px tall tap targets; the visible pill inside stays compact. No motion. */
+.museum-root .museum-paper-saves { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.museum-root .museum-saved-marks { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.museum-root .museum-saved-marks:empty { display: none; }
+.museum-root .museum-paper-saves.is-card .museum-saved-marks { margin: 2px 0 4px; }
+.museum-root .museum-saved-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 9px 1px 7px;
+  border-radius: 999px;
+  background: var(--ms-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--ms-primary-line);
+  color: var(--ms-on-primary-soft);
+  font: 500 12px/18px var(--ms-font);
+  overflow-wrap: anywhere;
+}
+.museum-root .museum-saved-icon { flex: none; width: 14px; height: 14px; }
+/* A list row's author line opens the author toggles. */
+.museum-root .museum-authors-toggle {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ms-ink-muted);
+  font: 400 12px/18px var(--ms-font);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.museum-root .museum-authors-hint { color: var(--ms-primary); font-weight: 500; white-space: nowrap; }
+.museum-root .museum-author-saved { color: var(--ms-ink); font-weight: 600; }
+.museum-root .museum-author-saved .museum-saved-icon { width: 12px; height: 12px; margin-right: 2px; vertical-align: -1px; color: var(--ms-primary); }
+.museum-root .museum-authors { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.museum-root .museum-authors[hidden] { display: none; }
+.museum-root .museum-authors-label { margin: 2px 0 0; font: 500 12px/18px var(--ms-font); color: var(--ms-ink-muted); }
+.museum-root .museum-author-chips { display: flex; flex-wrap: wrap; column-gap: 6px; min-width: 0; }
+.museum-root .museum-author-chip {
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ms-ink);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.museum-root .museum-author-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 6px 12px 6px 9px;
+  border-radius: 999px;
+  background: var(--ms-surface);
+  box-shadow: inset 0 0 0 1px var(--ms-line-strong);
+  font: 500 13px/20px var(--ms-font);
+  overflow-wrap: anywhere;
+}
+.museum-root .museum-author-icon { flex: none; width: 16px; height: 16px; color: var(--ms-primary); }
+.museum-root .museum-author-chip:hover .museum-author-pill { background: var(--ms-chip); }
+.museum-root .museum-author-chip.is-saved .museum-author-pill {
+  background: var(--ms-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--ms-primary-line);
+  color: var(--ms-on-primary-soft);
+}
+.museum-root .museum-author-chip.is-saved .museum-author-icon { color: var(--ms-on-primary-soft); }
+.museum-root .museum-author-chip:focus-visible { outline: none; }
+.museum-root .museum-author-chip:focus-visible .museum-author-pill,
+.museum-root .museum-authors-toggle:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+.museum-root .museum-authors-status { margin: 0; font: 400 12px/18px var(--ms-font); color: var(--ms-ink); }
+
+/* ============================================================
+   Landing (#245): the first visit shows only the opening animation (Works).
+   No tabs, no search, no bottom navigation until Skip; after Skip the Museum is Topics only.
+   ============================================================ */
+/* #288: Works and Topics are both tabs again; the landing is the demo gallery (see "Demo gallery" below). */
+.museum-root.is-landing .museum-explore,
+.museum-root.is-landing #museumListBtn,
+.museum-root.is-landing #dockMoreBtn { display: none; }
+/* The app's navigation appears with Skip. Scoped to the Museum landing; same pattern as Connections' From entry. */
+body:has(.museum-root.is-landing) .tabbar { visibility: hidden; pointer-events: none; }
+.app.museum-on main > .museum-root.is-landing { bottom: env(safe-area-inset-bottom, 0px); }
+/* Legend: a column of colour + one word on the left edge. */
+.museum-root.is-landing > .museum-key,
+.museum-root.is-landing .museum-key {
+  position: absolute;
+  top: 50%;
+  bottom: auto !important; /* the script sets an inline bottom for the Topics key */
+  left: 12px;
+  right: auto;
+  transform: translateY(-50%);
+  width: auto;
+  max-width: 44%;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.museum-root.is-landing .museum-key-title { display: none; }
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
+  /* The year row is gone (#245): the dock is only the anchor for the buttons that sit above the key. */
+  .museum-root .control-dock { min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  /* Phone: no room beside the tower, so the legend wraps along the bottom, under Skip. */
+  .museum-root.is-landing > .museum-key,
+  .museum-root.is-landing .museum-key {
+    top: auto;
+    bottom: 16px !important;
+    left: 16px;
+    right: 16px;
+    transform: none;
+    max-width: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 16px;
+  }
+}
+/* The Works key's small label. */
+.museum-root .museum-key-title {
+  flex: none;
+  color: var(--ms-ink-muted);
+  font: 600 11px/16px var(--ms-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* The rail's tab row: Yours and All (underlined when open), and Edit at its right end. */
+.museum-root .museum-key-head { display: flex; gap: 16px; border-bottom: 1px solid var(--ms-line-strong); }
+.museum-root .museum-key-hint { grid-column: 1 / -1; margin: 0; color: var(--ms-ink-muted); font: 400 13px/44px var(--ms-font); }
+/* Text buttons: the tabs, Edit, Rename and Delete, Hide stream on the card, Replay all animation. */
+.museum-root .museum-key-tab,
+.museum-root .museum-key-edit,
+.museum-root .museum-replay,
+.museum-root .museum-key-act,
+.museum-root .spec-link {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ms-ink);
+  font: 600 13px/20px var(--ms-font);
+  cursor: pointer;
+}
+.museum-root .museum-key-tab { color: var(--ms-ink-tab); font-size: 14px; }
+.museum-root .museum-key-tab[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--ms-primary); color: var(--ms-ink); }
+.museum-root .museum-key-edit { margin-left: auto; }
+.museum-root .museum-key-act { color: var(--ms-primary); }
+.museum-root .museum-key-own { display: flex; min-width: 0; align-items: center; }
+.museum-root .museum-key-own:has(.museum-key-act) { grid-column: 1 / -1; }
+.museum-root .museum-key-own .museum-key-item { flex: 1; }
+/* A stream's mark: a short line in its colour; dotted when its papers are drawn as diamonds with no line. */
+.museum-root .museum-key-line { flex: none; width: 18px; border-top: 3px solid var(--c); }
+.museum-root .is-dots .museum-key-line { border-top-style: dotted; }
+.museum-root .museum-key-item.is-hidden { text-decoration: line-through; }
+.museum-root .museum-key-item.is-hidden .museum-key-line,
+.museum-root .museum-key-rail:has([data-key-stream][aria-pressed="true"]) [aria-pressed="false"] .museum-key-line { opacity: 0.3; }
+@media (max-width: 899px) {
+  /* Two columns under the tabs; a long name is cut short. Nothing scrolls sideways. */
+  .museum-root .museum-key { display: block; max-height: none; padding: 0; overflow: visible; }
+  .museum-root .museum-key-rail { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .museum-root .museum-key-item { min-width: 0; justify-content: flex-start; }
+  .museum-root .museum-key-item > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Replay all animation: top right, under the header; the open card may cover it. The landing has the round
+   pause button instead, and the app does not. */
+.museum-root .museum-replay { position: absolute; top: 0; right: 12px; z-index: 19; color: var(--ms-ink-muted); }
+.museum-root:not(.is-landing) #introPlayBtn,
+.museum-root.is-landing .museum-replay { display: none; }
+/* Your stream in focus, in a line or two at the top left; the first line stops short of Replay. */
+.museum-root .museum-stream-sum { position: absolute; top: 12px; left: 16px; right: 16px; z-index: 19; pointer-events: none; color: var(--ms-ink-muted); font: 400 13px/20px var(--ms-font); }
+.museum-root .museum-stream-sum p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.museum-root .museum-stream-sum p:first-child { margin-right: 134px; color: var(--ms-ink); font-weight: 600; }
+.museum-root:is(.is-landing, :has(.exhibition-panel.open)) .museum-stream-sum { display: none; }
+
+/* ---- A stream's card slides out from the top; Hide stream stays at its bottom edge. ---- */
+.museum-root .specimen-foot:has(.spec-link) {
+  position: sticky;
+  bottom: 0;
+  justify-content: flex-start;
+  padding: 0;
+  background: var(--ms-surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .museum-root .exhibition-panel.open { animation: museum-card-out 0.25s ease-out; }
+  .reduce-motion .museum-root .exhibition-panel.open { animation: none; }
+}
+@keyframes museum-card-out { from { opacity: 0; transform: translateY(-12px); } }
+
+/* ---- Landing, "Prologue, lights on + counts" design (#245): a few lines of text, then the tower with its
+   floor labels (text at the right edge on a phone) and the "Now on view" counts along the bottom. ---- */
+.museum-root .museum-prologue,
+.museum-root .museum-onview { display: none; }
+.museum-root.is-landing .museum-prologue {
+  position: absolute;
+  inset: 0 32px;
+  z-index: 21;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 420px;
+  margin: 0 auto;
+  color: var(--ms-ink);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-12px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+.museum-root.is-prologue .museum-prologue { opacity: 1; transform: none; }
+.museum-root.is-prologue[data-prologue="out"] .museum-prologue { opacity: 0; transform: translateY(-12px); }
+.museum-root .museum-prologue p { margin: 0; }
+.museum-root .museum-prologue-rule { width: 28px; height: 2px; margin-bottom: 16px; background: var(--ms-primary); }
+/* The design's display serif is Fraunces; the app ships Playfair Display, so that is used instead of a new font. */
+.museum-root .museum-prologue-title { font: 500 30px/1.15 "Playfair Display", Georgia, serif; }
+.museum-root .museum-prologue-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 22px;
+  color: var(--ms-ink-muted);
+  font: 400 17px/1.5 "Playfair Display", Georgia, serif;
+}
+.museum-root .museum-prologue-body b { color: var(--ms-ink); font-weight: 700; }
+.museum-root .museum-prologue-body p { opacity: 0; transform: translateY(8px); transition: opacity 0.7s ease-out, transform 0.7s ease-out; }
+.museum-root:is([data-prologue="1"], [data-prologue="2"], [data-prologue="3"], [data-prologue="out"]) .museum-prologue-body p:nth-child(1),
+.museum-root:is([data-prologue="2"], [data-prologue="3"], [data-prologue="out"]) .museum-prologue-body p:nth-child(2),
+.museum-root:is([data-prologue="3"], [data-prologue="out"]) .museum-prologue-body p:nth-child(3) { opacity: 1; transform: none; }
+/* The stage waits behind the prologue, then fades in. */
+.museum-root.is-landing #canvas-wrap { transition: opacity 0.6s ease-out; }
+.museum-root.is-prologue #canvas-wrap { opacity: 0; }
+
+/* "Now on view": colour, name, count and a bar per kind of work; the numbers count up as the floors light. */
+.museum-root.is-landing .museum-onview {
+  display: block;
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 28px;
+  z-index: 21;
+  padding-top: 12px;
+  border-top: 1px solid var(--ms-line-strong);
+  color: var(--ms-ink);
+  pointer-events: none;
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+.museum-root.is-prologue .museum-onview { opacity: 0; transform: translateY(10px); }
+.museum-root .museum-onview-head {
+  margin: 0 0 6px;
+  color: var(--ms-ink-muted);
+  font: 500 11px/1.4 var(--ms-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.museum-root .museum-onview-head span { color: var(--ms-ink); font-variant-numeric: tabular-nums; }
+.museum-root .museum-onview-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) 52px 64px; align-items: center; gap: 8px; height: 26px; }
+.museum-root .museum-onview-dot { width: 9px; height: 9px; border-radius: 5px; }
+.museum-root .museum-onview-label { font: 500 13px/1.3 var(--ms-font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.museum-root .museum-onview-num { color: var(--ms-ink-muted); font: 400 12px/1.3 var(--ms-font); text-align: right; font-variant-numeric: tabular-nums; }
+.museum-root .museum-onview-track { height: 4px; border-radius: 2px; background: var(--ms-chip); overflow: hidden; }
+.museum-root .museum-onview-fill { display: block; height: 100%; border-radius: 2px; transform: scaleX(0); transform-origin: left; }
+@media (min-width: 900px) {
+  .museum-root.is-landing .museum-onview { right: auto; bottom: 88px; left: 24px; width: 340px; }
+}
+/* The per-floor announcement stays for screen readers; the labels show the same text. */
+.museum-root.is-landing .floor-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Phone floor labels: over the canvas, under the app's panels; the landing's are 12px, the app's 13px over 11px. */
+.museum-root .museum-floor-labels { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.museum-root.is-landing .museum-floor-labels { z-index: 20; }
+.museum-root .museum-floor-label {
+  position: absolute;
+  top: 0;
+  right: 16px;
+  opacity: 0;
+  color: var(--ms-ink);
+  font: 400 11px/1.25 var(--ms-font);
+  text-align: right;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  pointer-events: auto; /* #289: a tap zooms to the floor */
+  cursor: pointer;
+  padding: 3px 0 3px 8px;
+}
+.museum-root .museum-floor-label[style*="opacity: 0;"] { pointer-events: none; }
+.museum-root .museum-floor-label:hover b { text-decoration: underline; }
+.museum-root .museum-floor-label b { font-weight: 400; } /* #289: not bold */
+.museum-root .museum-floor-label span { color: var(--ms-ink-muted); }
+.museum-root .museum-floor-label.is-future,
+.museum-root .museum-floor-label.is-future span { color: var(--ms-primary); }
+.museum-root .museum-floor-label.is-future { pointer-events: none; cursor: default; }
+
+/* The key row is not shown on the landing: "Now on view" is the legend. */
+.museum-root.is-landing .museum-key { display: none; }
+/* Skip is quiet text while the animation plays. At the demo's last beat it is Explore, alone, risen from below:
+   the Ask MoCHI crystal ball's colours drift around its rim, and the ink stays dark in both themes. */
+.museum-root.is-landing-built #introPlayBtn { display: none; }
+.museum-root.is-landing-built #skipIntroBtn {
+  position: relative;
+  isolation: isolate;
+  height: 46px;
+  padding: 0 20px 0 16px;
+  background: #fff;
+  box-shadow: none;
+  color: #1f2a44;
+  font-weight: 600;
+  font-size: 15px;
+  animation: museum-explore-rise 0.5s ease-out;
+}
+.museum-root.is-landing-built #skipIntroBtn .dock-icon { color: inherit; }
+.museum-root.is-landing-built #skipIntroBtn::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background:
+    radial-gradient(60% 120% at var(--ms-ex1, 10%) 100%, rgba(240,138,75,.9), transparent 70%),
+    radial-gradient(55% 110% at var(--ms-ex2, 55%) 0%, rgba(124,140,240,.65), transparent 70%),
+    radial-gradient(60% 120% at var(--ms-ex3, 95%) 100%, rgba(255,196,150,.95), transparent 70%),
+    #fff4ec;
+  animation: museum-explore-drift 5s ease-in-out infinite alternate;
+}
+.museum-root.is-landing-built #skipIntroBtn::after { content: ""; position: absolute; inset: 2px; z-index: -1; border-radius: inherit; background: #fff; filter: blur(2.5px); }
+@property --ms-ex1 { syntax: "<percentage>"; inherits: false; initial-value: 10%; }
+@property --ms-ex2 { syntax: "<percentage>"; inherits: false; initial-value: 55%; }
+@property --ms-ex3 { syntax: "<percentage>"; inherits: false; initial-value: 95%; }
+@keyframes museum-explore-drift { to { --ms-ex1: 45%; --ms-ex2: 15%; --ms-ex3: 60%; } }
+@keyframes museum-explore-rise { from { opacity: 0; transform: translateY(24px); } }
+/* A tap on Explore throws a few bits of paper in the sample streams' colours. */
+.museum-root .museum-confetti { position: absolute; z-index: 40; width: 6px; height: 10px; border-radius: 1px; pointer-events: none; animation: museum-confetti-fly 0.7s ease-out forwards; }
+@keyframes museum-confetti-fly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+@keyframes museum-fade-in { from { opacity: 0; } }
+.museum-root.is-landing:not(.is-landing-built) #skipIntroBtn {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--ms-ink-muted);
+  font: 500 13px/1 var(--ms-font);
+}
+.museum-root.is-landing:not(.is-landing-built) #skipIntroBtn .dock-icon { display: none; }
+.museum-root.is-landing:not(.is-landing-built) #introPlayBtn { border-color: transparent; background: none; box-shadow: none; color: var(--ms-ink-muted); }
+@media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
+  /* Pause and Skip stay in the bottom corner; "Now on view" sits above them, under the tower. */
+  .museum-root.is-landing .control-dock > .museum-a11y-ctrls { bottom: 4px; }
+  .museum-root.is-landing .museum-onview { top: var(--landing-under); bottom: auto; }
+}
+@media (max-width: 899px) {
+  /* Right under the tower: it is centred in the space above 270px and reaches about 37vw below that centre.
+     On a short screen the counts (or the demo's search bar) stop above the buttons instead. */
+  .museum-root.is-landing { --landing-under: min(calc((100% - 270px) / 2 + 37vw + 24px), calc(100% - 262px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .museum-root.is-landing :is(.museum-prologue, .museum-prologue-body p, .museum-onview, #canvas-wrap) { transition: none; }
+  .museum-root.is-landing-built #skipIntroBtn, .museum-root.is-landing-built #skipIntroBtn::before { animation: none; }
+}
+
+@media (max-width: 899px) {
+  /* Demo: the bar takes the place of "Now on view", right under the tower. */
+  .museum-root.is-demo .museum-explore { top: var(--landing-under); bottom: auto !important; }
+}
+
+/* ---- Landing demo (#245): the last act shows one search traced through the floors. Only the search bar,
+   the caption and the way out are on screen. ---- */
+.museum-root.is-demo .museum-onview { opacity: 0; }
+.museum-root.is-demo #canvas-wrap { pointer-events: none; }
+.museum-root.is-demo .museum-tab-desc { display: none; }
+/* The search bar joins in the second beat. */
+.museum-root.is-demo .museum-explore { transition: opacity 0.5s ease-out; }
+.museum-root.is-demo[data-beat=""] .museum-explore,
+.museum-root[data-beat="streams"] .museum-explore { opacity: 0; }
+/* The first caption fades in where the counts fade out. */
+.museum-root[data-beat="streams"] .museum-demo-caption { animation: museum-fade-in 0.6s ease-out; }
+/* The caption: under the tower and the search bar. Wide screens: on the row under the search field. */
+.museum-root .museum-demo-caption {
+  position: absolute;
+  top: calc(var(--landing-under) + 56px);
+  left: 24px;
+  right: 24px;
+  z-index: 21;
+  margin: 0;
+  color: var(--ms-ink);
+  font: italic 400 17px/1.5 "Playfair Display", Georgia, serif;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+@media (min-width: 900px) {
+  .museum-root .museum-demo-caption { top: auto; bottom: 36px; }
+}
+/* The caption starts with the shape it explains, in the colours it has on the tower. */
+.museum-root[data-beat="papers"] .museum-demo-caption::before { content: "\25C6\00A0"; color: var(--glyph, var(--ms-primary)); font-style: normal; }
+.museum-root[data-beat="bridges"] .museum-demo-caption::before {
+  content: "";
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--glyph, var(--ms-primary)) 50%, var(--demo-meets, currentColor) 50%);
+}
+/* The demo's bar types by itself; a tap on it leaves the landing. */
+.museum-root.is-landing.is-demo .museum-explore { display: flex; }
+.museum-root.is-demo .tracer-bar { pointer-events: none; }
+
+/* ============================================================
+   Focused Trace search on a phone (#224, #228, #231), on the #263 Museum.
+   The search bar is already the bottom row; focusing it hides the stream rail, the floor labels, captions,
+   the tab bar and every other label or button. The 3D view stays fully visible behind the bar (no dim,
+   no overlay), and the bar stays at the bottom, just above the keyboard (--trace-search-bottom).
+   Desktop never enters this mode.
+   ============================================================ */
+.museum-root .trace-search-cancel {
+  display: none;
+  box-sizing: border-box;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  margin: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ms-primary, var(--accent));
+  font: 600 15px/22px var(--ms-font, var(--font-ui, inherit));
+  cursor: pointer;
+}
+.museum-root .trace-search-cancel:hover { background: var(--ms-primary-soft, var(--surface-hover)); }
+.museum-root .trace-search-cancel:focus-visible { outline: 2px solid var(--ms-primary, var(--accent)); outline-offset: 2px; }
+@media (max-width: 899px) {
+  .museum-root.is-trace-search .trace-search-cancel { display: inline-flex; }
+  .museum-root.is-trace-search .tracer-bar { display: block; }
+  .museum-root.is-trace-search .museum-explore {
+    position: absolute;
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: max(8px, env(safe-area-inset-bottom, 0px), var(--trace-search-bottom, 8px)) !important;
+    transform: none;
+    width: auto;
+    max-width: none;
+    z-index: 40;
+    display: block;
+  }
+  .museum-root.is-trace-search .tracer-bar .tracer-form {
+    background: var(--ms-surface, var(--panel-bg));
+    box-shadow: var(--ms-hairline, 0 0 0 1px var(--panel-border)), var(--ms-pop, var(--panel-shadow));
+  }
+  .museum-root.is-trace-search .tracer-input,
+  .museum-root.is-trace-search .tracer-input:focus { font-size: 16px; min-height: 44px; }
+  /* Catch-all: every sibling of the 3D view and the search bar goes (#231). */
+  .museum-root.is-trace-search > :not(#canvas-wrap):not(#museumExplore):not(.museum-explore):not(.sr-only) {
+    display: none !important;
+  }
+  .museum-root.is-trace-search #museumKey,
+  .museum-root.is-trace-search .control-dock,
+  .museum-root.is-trace-search .museum-tabs,
+  .museum-root.is-trace-search .museum-chrome-top,
+  .museum-root.is-trace-search .museum-a11y-ctrls,
+  .museum-root.is-trace-search .floor-caption,
+  .museum-root.is-trace-search .exhibition-panel,
+  .museum-root.is-trace-search .museum-gesture-caption,
+  .museum-root.is-trace-search .museum-floor-labels,
+  .museum-root.is-trace-search #orcidStreamOffer {
+    display: none !important;
+  }
+  .museum-root.is-trace-search #canvas-wrap,
+  .museum-root.is-trace-search #canvas-wrap canvas {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+/* ============================================================
+   Demo gallery (#288): the landing. "Welcome to MoCHI" and the demo videos in a spatial gallery:
+   one flat centred card, neighbours pushed back and turned toward it. Covers the Museum until Skip; the
+   Demos button beside Works / Topics reopens it. No bottom navigation while it is open.
+   ============================================================ */
+body:has(.museum-root.is-demos) .tabbar { visibility: hidden; pointer-events: none; }
+.app.museum-on main > .museum-root.is-demos { bottom: env(safe-area-inset-bottom, 0px); }
+
+.museum-root .museum-demos-btn {
+  position: absolute;
+  top: 18px;
+  left: 12px;
+  z-index: 22;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--ms-primary-line);
+  border-radius: 999px;
+  background: var(--ms-primary-soft);
+  color: var(--ms-on-primary-soft);
+  font: 500 12px/1 var(--ms-font);
+  cursor: pointer;
+}
+.museum-root .museum-demos-btn svg { width: 11px; height: 11px; fill: currentColor; }
+.museum-root .museum-demos-btn:hover { border-color: var(--ms-primary); }
+.museum-root .museum-demos-btn:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+
+.museum-root .mdemo {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 10px;
+  /* Top padding clears the fixed Museum settings / account buttons (44px) and the notch. */
+  padding: calc(8px + 44px + max(12px, env(safe-area-inset-top, 0px))) 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% 100%, var(--ms-surface-muted), transparent 70%),
+    var(--ms-surface);
+  color: var(--ms-ink);
+  font-family: var(--ms-font);
+}
+.museum-root .mdemo[hidden] { display: none; }
+.museum-root .mdemo-head {
+  --mdemo-orange: #b34200;
+  --mdemo-blue: #13294b;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px 12px;
+  width: 100%;
+  max-width: 1100px;
+  text-align: left;
+  min-width: 0;
+}
+.museum-root.look-night .mdemo-head {
+  --mdemo-orange: #ff5f05;
+  --mdemo-blue: #93b4df;
+}
+.museum-root .mdemo-head-copy { min-width: 0; flex: 1; }
+.museum-root .mdemo-title {
+  margin: 0;
+  font: 500 clamp(22px, 5.6vw, 40px)/1.15 "Playfair Display", Georgia, serif;
+  outline: none;
+}
+.museum-root .mdemo-title-expansion {
+  display: block;
+  margin-top: 3px;
+  font-size: clamp(16px, 3.5vw, 23px);
+  line-height: 1.25;
+}
+.museum-root .mdemo-head .mdemo-orange { color: var(--mdemo-orange); }
+.museum-root .mdemo-title .mdemo-chi { color: var(--mdemo-blue); }
+.museum-root .mdemo-countdown {
+  margin: 8px 0 0;
+  color: var(--ms-ink-muted);
+  font: 400 15px/22px var(--ms-font);
+}
+.museum-root .mdemo-countdown:empty,
+.museum-root .mdemo-countdown[hidden] { display: none; }
+.museum-root .mdemo-brand { margin: -2px 0 0; flex: none; }
+.museum-root .mdemo-brand img { display: block; width: 56px; height: 56px; object-fit: contain; border-radius: 22%; }
+
+/* Stage: CSS perspective; cards are real buttons. */
+.museum-root .mdemo-stage {
+  position: relative;
+  width: 100%;
+  max-width: 1100px;
+  min-height: 200px;
+  perspective: 1100px;
+  touch-action: pan-y;
+  user-select: none;
+}
+.museum-root .mdemo-track { position: absolute; inset: 0; transform-style: preserve-3d; }
+.museum-root .mdemo-card {
+  --w: min(560px, 62vw, calc((100vh - 360px) * 16 / 9));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--w);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform: translate(-50%, -50%) var(--t, translateZ(0));
+  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.35s ease, filter 0.35s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.museum-root .mdemo-card[data-pos="0"] { z-index: 5; }
+.museum-root .mdemo-card[data-pos="1"] { --t: translateX(55%) translateZ(-120px) rotateY(-12deg) scale(0.86); z-index: 4; opacity: 0.85; filter: saturate(0.8); }
+.museum-root .mdemo-card[data-pos="-1"] { --t: translateX(-55%) translateZ(-120px) rotateY(12deg) scale(0.86); z-index: 4; opacity: 0.85; filter: saturate(0.8); }
+.museum-root .mdemo-card[data-pos="2"] { --t: translateX(98%) translateZ(-240px) rotateY(-18deg) scale(0.72); z-index: 3; opacity: 0.4; filter: saturate(0.6); }
+.museum-root .mdemo-card[data-pos="-2"] { --t: translateX(-98%) translateZ(-240px) rotateY(18deg) scale(0.72); z-index: 3; opacity: 0.4; filter: saturate(0.6); }
+.museum-root .mdemo-card[data-pos="far"] { opacity: 0; visibility: hidden; pointer-events: none; }
+.museum-root .mdemo-card > * { pointer-events: none; }
+.museum-root .mdemo-card:focus-visible { outline: 3px solid var(--ms-primary); outline-offset: 4px; }
+
+/* Video placeholder: a restrained colour field, play mark, demo number. */
+.museum-root .mdemo-video {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background:
+    radial-gradient(90% 90% at 30% 20%, rgba(255, 255, 255, 0.16), transparent 60%),
+    linear-gradient(160deg, var(--mdemo-hue, #b05e34), #1f2a44);
+  box-shadow: 0 18px 40px rgba(20, 24, 32, 0.22);
+  color: #fff;
+}
+.museum-root .mdemo-video-play {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.museum-root .mdemo-video-play svg { width: 24px; height: 24px; fill: #fff; margin-left: 3px; }
+.museum-root .mdemo-video-num { font: 600 13px/1 var(--ms-font); letter-spacing: 0.08em; text-transform: uppercase; }
+.museum-root .mdemo-video-note { font: 400 12px/1 var(--ms-font); opacity: 0.8; }
+/* Overlay the demo title on its thumbnail. */
+.museum-root .mdemo-card-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 28px 18px 14px;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(transparent, rgba(10, 12, 18, 0.78));
+  color: #fff;
+  font: 500 14px/1.3 var(--ms-font);
+}
+
+.museum-root .mdemo-card-cap.mdemo-pink-cover,
+.museum-root.look-night .mdemo-mobile-title.mdemo-pink-cover { color: #ffd1df; }
+.museum-root:not(.look-night) .mdemo-mobile-title.mdemo-pink-cover { color: #963755; }
+
+/* Keep the demo count stable as the selection changes. */
+.museum-root .mdemo-mobile-title { display: none; }
+.museum-root .mdemo-meta { min-height: 18px; max-width: 560px; text-align: center; }
+.museum-root .mdemo-count { margin: 0 0 6px; color: var(--ms-primary); font: 600 12px/1 var(--ms-font); letter-spacing: 0.08em; text-transform: uppercase; }
+
+.museum-root .mdemo-ctrls { display: flex; align-items: center; gap: 18px; }
+.museum-root .mdemo-nav {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--ms-line-strong);
+  border-radius: 50%;
+  background: var(--ms-surface);
+  color: var(--ms-ink);
+  cursor: pointer;
+}
+.museum-root .mdemo-preview-btn[hidden] { display: none; }
+.museum-root .mdemo-nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.museum-root .mdemo-preview-btn svg { fill: currentColor; stroke: none; }
+.museum-root .mdemo-nav:hover:not(:disabled) { border-color: var(--ms-primary); }
+.museum-root .mdemo-nav:disabled { opacity: 0.35; cursor: default; }
+.museum-root .mdemo-nav:focus-visible,
+.museum-root .mdemo-skip:focus-visible,
+.museum-root .mdemo-try:focus-visible,
+.museum-root .mdemo-dlg-close:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }
+.museum-root .mdemo-dots { display: flex; gap: 6px; }
+.museum-root .mdemo-dots span { width: 6px; height: 6px; border-radius: 3px; background: var(--ms-line-strong); transition: width 0.3s ease, background 0.3s ease; }
+.museum-root .mdemo-dots span.on { width: 18px; background: var(--ms-primary); }
+
+.museum-root .mdemo-skip {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ms-primary);
+  color: var(--ms-on-primary);
+  font: 600 15px/1 var(--ms-font);
+  cursor: pointer;
+  box-shadow: var(--ms-pop);
+}
+.museum-root .mdemo-skip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Detail view */
+.museum-root .mdemo-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ms-surface);
+  color: var(--ms-ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+.museum-root .mdemo-dialog::backdrop { background: rgba(14, 16, 22, 0.55); }
+.museum-root .mdemo-dlg-inner { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 20px; }
+.museum-root .mdemo-dlg-inner .mdemo-video { border-radius: 12px; box-shadow: none; }
+.museum-root .mdemo-dlg-inner .mdemo-count { margin-top: 6px; }
+.museum-root .mdemo-dlg-close {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font: 400 24px/1 var(--ms-font);
+  cursor: pointer;
+}
+.museum-root .mdemo-dlg-title { margin: 0; font: 500 22px/1.25 "Playfair Display", Georgia, serif; }
+.museum-root .mdemo-dlg-detail { margin: 0; color: var(--ms-ink-muted); font: 400 15px/1.55 var(--ms-font); }
+.museum-root .mdemo-try {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 18px;
+  border: 1px solid var(--ms-primary-line);
+  border-radius: 999px;
+  background: var(--ms-primary-soft);
+  color: var(--ms-on-primary-soft);
+  font: 600 14px/1 var(--ms-font);
+  cursor: pointer;
+}
+
+/* Phone: one main card with a sliver of each neighbour; the Skip button moves above the controls' row. */
+@media (max-width: 640px) {
+  .museum-root .mdemo { grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px; }
+  .museum-root .mdemo-brand img { width: 44px; height: 44px; }
+  .museum-root .mdemo-title { font-size: clamp(22px, 6.1vw, 28px); }
+  .museum-root .mdemo-countdown { margin-top: 4px; font-size: 14px; line-height: 20px; }
+  .museum-root .mdemo-card { --w: min(78vw, calc((100vh - 280px) * 16 / 9)); }
+  .museum-root .mdemo-card[data-pos="1"] { --t: translateX(74%) translateZ(-120px) rotateY(-14deg) scale(0.8); opacity: 0.55; }
+  .museum-root .mdemo-card[data-pos="-1"] { --t: translateX(-74%) translateZ(-120px) rotateY(14deg) scale(0.8); opacity: 0.55; }
+  .museum-root .mdemo-card:is([data-pos="2"], [data-pos="-2"]) { opacity: 0; visibility: hidden; pointer-events: none; }
+  .museum-root .mdemo-card-cap { display: none; }
+  .museum-root .mdemo-mobile-title { display: block; margin: 0; padding: 0 8px; font: 600 13px/1.3 var(--ms-font); text-align: center; }
+  /* Previous, Skip, and Next share one row; dots sit on the row above so the bar stays 44px tall. */
+  .museum-root .mdemo-ctrls {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 8px;
+    width: 100%;
+    max-width: 400px;
+  }
+  .museum-root .mdemo-ctrls:has(.mdemo-preview-btn:not([hidden])) {
+    grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+  }
+  .museum-root .mdemo-preview-btn { grid-column: 4; grid-row: 2; }
+  .museum-root .mdemo-dots { grid-column: 1 / -1; grid-row: 1; justify-content: center; }
+  .museum-root .mdemo-ctrls #mdemoPrev { grid-column: 1; grid-row: 2; }
+  .museum-root .mdemo-ctrls #mdemoSkip { grid-column: 2; grid-row: 2; justify-self: center; }
+  .museum-root .mdemo-ctrls #mdemoNext { grid-column: 3; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .museum-root .mdemo-card, .museum-root .mdemo-dots span { transition: opacity 0.15s ease; }
+}
+.reduce-motion .museum-root .mdemo-card,
+.reduce-motion .museum-root .mdemo-dots span { transition: opacity 0.15s ease; }
+.look-night .museum-root .mdemo-video, .museum-root.look-night .mdemo-video { box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+/* #288: Works / Topics / Demos are visible again at the top centre, so the lines that used that row move under it. */
+.museum-root .museum-stream-sum { top: 60px; }
+/* #289: on wide screens the floor-label column stands just right of the centred tower, clear of the key rail. */
+@media (min-width: 641px) {
+  .museum-root .museum-floor-label { right: max(calc(50% - 300px), 280px); font-size: 12px; }
+}
+/* #289: the Works key is one row with short names; swipe or scroll sideways for the rest. */
+.museum-root:not(.is-streams) .museum-key:not(:empty) {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  justify-content: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-padding: 0 16px;
+}
+.museum-root:not(.is-streams) .museum-key::-webkit-scrollbar { display: none; }
+.museum-root:not(.is-streams) .museum-key > * { flex: 0 0 auto; }
+.museum-root:not(.is-streams) .museum-key .museum-key-item { font-size: 13px; } /* #289: a little smaller */
+/* The Demos pill is drawn inside a 44px tap target. */
+.museum-root .museum-demos-btn {
+  top: 12px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px 0 10px;
+  gap: 4px;
+  border-color: transparent;
+  background: transparent;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  isolation: isolate;
+}
+.museum-root .museum-demos-btn svg { width: 11px; height: 11px; }
+.museum-root .museum-demos-btn::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: #b4532a;
+}
+.high-contrast .museum-root .museum-demos-btn { color: var(--ms-on-primary); }
+.high-contrast .museum-root .museum-demos-btn::before { background: var(--ms-primary); }
+.museum-root .museum-demos-btn:hover { border-color: transparent; }
+.museum-root .museum-demos-btn:hover::before { background: #9f4823; }
+/* Demos sits fully above the CHI'27 floor label, right-aligned with it; museum-app.js places it
+   with the floor labels so the 44px target never covers the title, caption or countdown. Until then
+   (and with no labels) it stays top left. */
+.museum-root .museum-demos-btn.is-by-floor { top: 0; left: auto; right: 16px; will-change: transform; }
+/* While a details card is open the pill would sit over its buttons (Walk in), so it steps aside until the card closes. */
+.museum-root:has(.exhibition-panel.open) .museum-demos-btn { visibility: hidden; }
+/* Seamless scrolling in the panel: it scrolls, without a visible scroll bar. */
+.museum-root .exhibition-panel .panel-body { scrollbar-width: none; }
+.museum-root .exhibition-panel .panel-body::-webkit-scrollbar { display: none; }
+/* Works by year (#289) in the details panel: floor volumes and category totals in one table. */
+.museum-root .works-year { gap: 4px; }
+.museum-root .works-year-table { width: 100%; border-collapse: collapse; font: 400 13px/18px var(--ms-font); color: var(--ms-ink); font-variant-numeric: tabular-nums; }
+.museum-root .works-year-table th,
+.museum-root .works-year-table td { padding: 0 6px; text-align: right; }
+.museum-root .works-year-table thead th { padding-bottom: 4px; font-weight: 600; color: var(--ms-ink-muted, inherit); border-bottom: 1px solid var(--ms-line, rgba(0,0,0,.12)); }
+.museum-root .works-year-table abbr { text-decoration: none; }
+.museum-root .works-year-table tbody th { padding: 0; text-align: left; font-weight: 500; }
+.museum-root .works-year-table .legend-row {
+  display: flex; align-items: center; gap: 7px; width: 100%; margin: 0; padding: 4px 8px; min-height: 28px;
+  grid-template-columns: none; white-space: nowrap; outline: none;
+}
+.museum-root .works-year-table .legend-label { font: 500 13px/18px var(--ms-font); }
+.museum-root .works-year-table .legend-row:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -2px; }
+.museum-root .works-year-table tr.is-focused { background: var(--ms-primary-soft); }
+.museum-root .works-year-table tr.is-focused :is(th, td, .legend-label) { color: var(--ms-on-primary-soft); }
+.museum-root .works-year-table tr.is-dimmed { opacity: 0.4; }
+.museum-root .works-year-table tr.is-focused .legend-row { background: transparent; }
+.museum-root .works-year-total :is(th, td) { padding-top: 5px; font-weight: 600; border-top: 1px solid var(--ms-line, rgba(0,0,0,.12)); }
+.museum-root .works-year-total th { padding-left: 8px; text-align: left; }
+.museum-root .works-year-future { margin: 4px 0 0 8px; font: 500 13px/18px var(--ms-font); color: var(--ms-ink); }
+.museum-root .works-year-future > span { margin-left: 6px; color: var(--ms-ink-muted, inherit); font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .museum-root .works-year-table .legend-row { min-height: 44px; padding-block: 0; } }
+/* The empty search field types its hint after an orange cursor (the real placeholder hides while it shows). */
+.museum-root .tracer-bar .tracer-form { position: relative; }
+.museum-root .tracer-typing {
+  position: absolute; left: 42px; right: 56px; top: 50%; transform: translateY(-50%);
+  display: none; align-items: center; overflow: hidden; white-space: nowrap; pointer-events: none;
+  color: var(--ms-ink-muted); font: 400 16px/22px var(--ms-font);
+}
+.museum-root .tracer-typing.on { display: flex; }
+.museum-root .tracer-input.is-typing-hint::placeholder { color: transparent; }
+.museum-root .tracer-caret {
+  flex: none; width: 2px; height: 20px; margin-left: 1px; border-radius: 1px;
+  background: var(--trace, #FF5F05); animation: tracer-caret 1.05s steps(1) infinite;
+}
+@keyframes tracer-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .museum-root .tracer-caret { animation: none; } }
+:root.reduce-motion .museum-root .tracer-caret { animation: none; }
+/* Phones: the topics in one row under their tabs, scrolling sideways with no scroll bar. */
+@media (max-width: 899px) {
+  .museum-root .museum-key-rail {
+    display: flex; gap: 0 18px; overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .museum-root .museum-key-rail::-webkit-scrollbar { display: none; }
+  .museum-root .museum-key-rail .museum-key-item,
+  .museum-root .museum-key-rail .museum-key-own { flex: none; }
+  .museum-root .museum-key-rail .museum-key-item > span:last-child { overflow: visible; text-overflow: clip; }
+  .museum-root .museum-key-own:has(.museum-key-act) { grid-column: auto; }
+}
+/* Stream name and results scroll together on phones, with actions pinned at the right. */
+.museum-root .museum-key-rail.is-rows { display: flex; flex-direction: column; gap: 0; overflow: visible; }
+.museum-root .museum-key-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.museum-root .museum-key-row-text {
+  flex: 1 1 auto; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.museum-root .museum-key-row-text::-webkit-scrollbar { display: none; }
+.museum-root .museum-key-row .museum-key-item { width: max-content; max-width: none; white-space: nowrap; gap: 8px; padding-right: 8px; }
+.museum-root .museum-key-row .museum-key-item > b { font-weight: 600; color: var(--ms-ink); }
+.museum-root .museum-key-row-res { color: var(--ms-ink-muted); font-weight: 400; overflow: visible !important; text-overflow: clip !important; }
+.museum-root .museum-key-row-acts { flex: none; display: flex; }
+.museum-root .museum-key-icon {
+  width: 34px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px;
+  background: none; color: var(--ms-ink-muted); cursor: pointer;
+}
+.museum-root .museum-key-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.museum-root .museum-key-icon:hover { background: var(--ms-chip); color: var(--ms-ink); }
+.museum-root .museum-key-icon:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -2px; }
+.museum-root .museum-key-icon[aria-pressed="true"] { color: var(--ms-primary); }
+.museum-root .museum-stream-sum { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+@media (min-width: 900px) {
+  .museum-root .museum-key-row { padding: 0 4px 0 0; }
+  .museum-root .museum-key-row .museum-key-item { width: max-content; }
+}
+.museum-root .museum-key-row.is-hidden .museum-key-row-text { opacity: 0.5; }
+.museum-root .evolution-row[hidden] { display: none; }
+/* Phones: one row shows; the arrow (or a swipe) steps to the next, so the tower keeps its room. */
+@media (max-width: 899px) {
+  .museum-root .museum-key-rail.is-rows { max-height: 44px; overflow-y: auto; scroll-snap-type: y mandatory; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; }
+  .museum-root .museum-key-rail.is-rows::-webkit-scrollbar { display: none; }
+}
+.museum-root .museum-key-rows-wrap { display: flex; align-items: flex-start; min-width: 0; }
+.museum-root .museum-key-rows-wrap > .museum-key-rail { flex: 1 1 auto; min-width: 0; }
+.museum-root .museum-key-row { scroll-snap-align: start; }
+.museum-root .museum-key-more {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-left: 1px solid var(--ms-line, rgba(0,0,0,.1));
+  background: none; color: var(--ms-primary); cursor: pointer;
+}
+.museum-root .museum-key-more svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s ease; }
+.museum-root .museum-key-more.at-end svg { transform: rotate(180deg); }
+.museum-root .museum-key-more:focus-visible { outline: 2px solid var(--ms-primary); outline-offset: -2px; }
+@media (min-width: 900px) { .museum-root .museum-key-more { display: none; } }
+.museum-root .museum-key-item[data-key-cat=""] { min-width: 44px; justify-content: center; }
+/* #289: topic rows read like the floor labels: same face, size, weight, colours and line height (11px, 12px on wider
+   screens; name in ink, figures muted, nothing bold). On a desktop they are spaced like the floor labels too (54px). */
+.museum-root .museum-key-row .museum-key-item,
+.museum-root .museum-key-row .museum-key-item > b,
+.museum-root .museum-key-row-res { font: 400 13px/1.25 var(--ms-font); } /* two px over the floor labels */
+.museum-root .museum-key-row .museum-key-item > b { color: var(--ms-ink); }
+.museum-root .museum-key-row-res { color: var(--ms-ink-muted); }
+@media (min-width: 641px) {
+  .museum-root .museum-key-row .museum-key-item,
+  .museum-root .museum-key-row .museum-key-item > b,
+  .museum-root .museum-key-row-res { font-size: 14px; }
+}
+@media (min-width: 900px) {
+  .museum-root .museum-key-row { min-height: 54px; }
+}
+/* #289 desktop (phones unchanged): the tower centres left of the topics list (camera pan in makeOrthoBounds), and the
+   floor labels stand just right of the tower, clear of the list. Each topic reads like a floor label: the name on
+   the first line, its figures under it, wrapped so all of it shows (phones slide sideways instead). */
+@media (min-width: 900px) {
+  .museum-root .museum-floor-label { right: var(--floor-label-right, 340px); }
+  .museum-root .museum-key-row-text { overflow-x: visible; }
+  .museum-root .museum-key-row .museum-key-item {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; row-gap: 1px; align-items: center;
+    width: 100%; white-space: normal; text-align: left; padding: 6px 4px 6px 12px;
+  }
+  .museum-root .museum-key-row .museum-key-item > .museum-key-line { grid-row: 1 / span 2; align-self: start; margin-top: 7px; }
+  .museum-root .museum-key-row .museum-key-item > b,
+  .museum-root .museum-key-row-res { grid-column: 2; display: block; white-space: normal; overflow-wrap: break-word; }
+}
+/* Recorded demos use their poster until the selected preview starts playing. */
+.museum-root .mdemo-video.has-video { background: #f4f2ee; }
+.museum-root .mdemo-video .mdemo-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.museum-root .mdemo-video.has-video .mdemo-video-play { position: relative; background: rgba(31, 42, 68, 0.72); }
+.museum-root .mdemo-preview { visibility: hidden; }
+.museum-root .mdemo-video:has(.mdemo-preview-ready) :is(picture, .mdemo-video-play) { visibility: hidden; }
+.museum-root .mdemo-preview-ready { visibility: visible; }
+.museum-root .mdemo-video.has-video .mdemo-video-num {
+  position: absolute; top: 10px; left: 10px; padding: 5px 9px; border-radius: 999px; background: rgba(31, 42, 68, 0.78); color: #fff; font-size: 11px;
+}
+.museum-root .mdemo-clip { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; background: #f4f2ee; }
+.museum-root .mdemo-clip { cursor: pointer; }
+.museum-root .mdemo-clip-btn {
+  flex: 0 0 44px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(31, 42, 68, 0.72); color: #fff; cursor: pointer;
+}
+.museum-root .mdemo-clip-btn svg { width: 18px; height: 18px; fill: #fff; }
+.museum-root .mdemo-clip-btn:focus-visible { outline: 3px solid var(--ms-primary, #b05e34); outline-offset: 2px; }
+.museum-root .mdemo-clip-progress { display: flex; align-items: center; gap: 12px; padding: 4px 2px; }
+.museum-root .mdemo-clip-progress input { flex: 1; min-width: 0; height: 44px; margin: 0; cursor: pointer; accent-color: var(--ms-primary, #b05e34); }
+.museum-root .mdemo-clip-progress input:focus-visible { outline: 3px solid var(--ms-primary, #b05e34); outline-offset: 2px; }
+.museum-root .mdemo-clip-progress span { flex-shrink: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Positioned notes float over the footage on both screens; unpositioned desktop notes sit below playback. */
+.museum-root .mdemo-dlg-frame { position: relative; overflow: hidden; border-radius: 12px; }
+.museum-root .mdemo-dlg-video { position: relative; }
+.museum-root .mdemo-annotation {
+  box-sizing: border-box;
+  min-height: 22px;
+  margin: 0;
+  padding: 5px 2px 0;
+  color: inherit;
+  font: 600 13px/1.25 var(--ms-font);
+}
+.museum-root .mdemo-annotation:empty { visibility: hidden; }
+.museum-root .mdemo-annotation-float {
+  position: absolute;
+  z-index: 1;
+  inset: auto auto 12% 10px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  min-height: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: rgba(14, 30, 55, 0.8);
+  color: #fff;
+  pointer-events: none;
+}
+.museum-root .mdemo-dlg-copy { display: grid; gap: 4px; padding: 12px 2px 0; }
+.museum-root .mdemo-dlg-copy .mdemo-count { margin: 0; }
+.museum-root .mdemo-dlg-copy .mdemo-dlg-title { font-size: clamp(16px, 3vw, 22px); }
+.museum-root .mdemo-dlg-copy .mdemo-dlg-detail { font-size: clamp(12px, 2vw, 14px); line-height: 1.4; }
+.museum-root .mdemo-dlg-close { top: 10px; right: 10px; }
+.museum-root .mdemo-dialog-portrait {
+  --mdemo-portrait-reserve: 260px;
+  width: min(420px, calc(100vw - 16px), max(180px, calc((100dvh - var(--mdemo-portrait-reserve)) * 0.462 + 16px)));
+  background: #13294b;
+  color: #fff;
+}
+.museum-root .mdemo-dialog-portrait .mdemo-dlg-inner { gap: 6px; padding: 8px; }
+.museum-root .mdemo-dialog-portrait .mdemo-count { color: #ffbf87; }
+.museum-root .mdemo-dialog-portrait .mdemo-dlg-detail { color: #eef3fb; }
+.museum-root .mdemo-dialog-portrait .mdemo-clip-progress input { accent-color: #ffad65; }
+.museum-root .mdemo-clip-portrait { aspect-ratio: 390 / 844; object-fit: contain; }
+.museum-root .mdemo-portrait .mdemo-poster { object-fit: contain; background: #13294b; }
+
+@media (min-width: 641px) {
+  .museum-root .mdemo-dialog-portrait { width: min(540px, calc(100vw - 32px)); }
+  .museum-root .mdemo-dialog-portrait .mdemo-clip-portrait {
+    width: min(100%, max(160px, calc((100dvh - var(--mdemo-portrait-reserve)) * 0.462)));
+    margin-inline: auto;
+  }
+}
+
+
+@media (max-width: 640px) {
+  .museum-root .mdemo-card[data-mobile-portrait] { --w: min(68vw, 25dvh); }
+  .museum-root .mdemo-card[data-mobile-portrait] .mdemo-video { aspect-ratio: 390 / 844; }
+  .museum-root .mdemo-dialog-portrait { --mdemo-portrait-reserve: 170px; }
+  .museum-root .mdemo-dlg-copy {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .museum-root .mdemo-annotation {
+    position: absolute;
+    z-index: 1;
+    inset: auto auto 12% 10px;
+    width: max-content;
+    max-width: calc(100% - 20px);
+    min-height: 0;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: rgba(14, 30, 55, 0.8);
+    color: #fff;
+    font-size: clamp(11px, 3vw, 13px);
+    pointer-events: none;
+  }
+  .museum-root .mdemo-annotation[data-position="upper"] { top: 12%; bottom: auto; }
+}
+
+.museum-root .mdemo-annotation[data-anchor] {
+  left: clamp(10px, calc(var(--mdemo-cap-x, 0%) - 85px), max(10px, calc(100% - 225px)));
+}
+.museum-root .mdemo-annotation[data-anchor="top"] { top: var(--mdemo-cap-at); bottom: auto; }
+.museum-root .mdemo-annotation[data-anchor="bottom"] { top: auto; bottom: var(--mdemo-cap-at); }
+
+.museum-root .stream-edit-dialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 20px;
+  border: 1px solid var(--ms-line);
+  border-radius: 16px;
+  background: var(--ms-surface);
+  color: var(--ms-ink);
+  box-shadow: 0 16px 40px rgba(14, 16, 22, 0.2);
+}
+.museum-root .stream-edit-dialog::backdrop { background: rgba(14, 16, 22, 0.48); }
+.museum-root .stream-edit-dialog form { display: grid; gap: 12px; }
+.museum-root .stream-edit-dialog h2 { margin: 0; font: 600 20px/1.3 var(--ms-font); }
+.museum-root .stream-edit-dialog label { display: grid; gap: 5px; font-weight: 600; }
+.museum-root .stream-edit-dialog [hidden] { display: none; }
+.museum-root .stream-edit-dialog input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--ms-line);
+  border-radius: 8px;
+  background: var(--ms-surface);
+  color: inherit;
+  font: 400 16px/1.4 var(--ms-font);
+}
+.museum-root .stream-edit-dialog p { margin: 0; font-size: 13px; color: var(--ms-ink-muted); }
+.museum-root #streamEditStatus:empty { display: none; }
+.museum-root .stream-edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.museum-root .stream-edit-actions button { min-height: 44px; padding-inline: 14px; }
+.museum-root #streamEditCancel {
+  border: 1px solid var(--ms-line);
+  border-radius: 999px;
+  background: var(--ms-surface);
+  color: var(--ms-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.museum-root .stream-edit-dialog :focus-visible { outline: 2px solid var(--ms-primary); outline-offset: 2px; }

@@ -1,0 +1,19 @@
+{
+  "name": "MoCHI",
+  "short_name": "MoCHI",
+  "description": "Your CHI programme, plan and guide by voice or text.",
+  "id": "./",
+  "start_url": "./#/fun-facts",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fdf3eb",
+  "theme_color": "#001830",
+  "icons": [
+    {
+      "src": "icons/mochi.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
