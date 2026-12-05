@@ -50,6 +50,10 @@ Register your own ORCID client and callback, generate a unique session secret an
 
 The code-only package supports local photo capture. Automatic device OCR requires operator-supplied Tesseract assets at `webapp/public/vendor/tesseract/`. Semantic-model weights, embeddings, recorded demos and original branding artwork are absent from the bundle.
 
+## Research background
+
+Yun Huang. 2026. *“AI Scientists” with Productive Friction: Preserving Human Agency in AI-Mediated Research*. Proceedings of the ACM AI Summit 2026. The paper discusses how PapersClaw’s explainable matching and selective disclosure give researchers control over how they connect. In MoCHI, Connections lets attendees inspect the shared papers behind a co-author path before deciding whom to contact. [Paper](https://doi.org/10.1145/3806096.3844855) · [Author’s talk and project notes](https://socioai-sig.github.io/talk/)
+
 ## Credits and license
 
 Dr. Yun Huang leads the design and development of MoCHI. The app’s [About page source](webapp/public/js/about.js) preserves team attribution. The web release retains [ConTour notices](webapp/public/vendor/contour/README.md), [Three.js license](webapp/public/vendor/three/LICENSE) and the project’s existing [AGPL-3.0 license](LICENSE).
