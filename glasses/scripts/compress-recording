@@ -1,0 +1,39 @@
+#!/bin/sh
+# Create a smaller HEVC viewing copy of a MoCHI MP4 on the computer.
+set -eu
+[ "$#" -eq 1 ] || { echo "Usage: $0 path/to/recording.mp4" >&2; exit 2; }
+case "$1" in /*) source=$1;; *) source=$PWD/$1;; esac
+[ -f "$source" ] || { echo "Recording not found: $source" >&2; exit 1; }
+name=$(basename "$source")
+dir=$(dirname "$source")/compressed
+output="$dir/${name%.*}.hevc.mp4"
+[ ! -e "$output" ] || { echo "Already exists: $output" >&2; exit 1; }
+mkdir -p "$dir"
+temp=$(mktemp -d "$dir/.encode.XXXXXX")
+trap 'rm -f "$temp/video.mp4" "$temp/copy.mp4"; rmdir "$temp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+ffmpeg -nostdin -hide_banner -loglevel error -stats -i "$source" \
+    -map 0:v:0 -map '0:a?' -c:v libx265 -preset medium -crf 20 \
+    -maxrate 11M -bufsize 16M -x265-params 'pools=5:log-level=error' \
+    -fps_mode:v passthrough -enc_time_base:v demux -tag:v hvc1 \
+    -c:a copy -movie_timescale 90000 "$temp/video.mp4"
+
+# Android recordings can specify different colour tags in the MP4 and the
+# video bitstream. Restore the container tags without re-encoding the frames.
+set --
+for tag in color_range color_primaries color_transfer color_space; do
+    value=$(ffprobe -v error -select_streams v:0 -show_entries "stream=$tag" \
+        -of default=nw=1:nk=1 "$source")
+    case "$value" in ""|unknown|unspecified|reserved|N/A) continue;; esac
+    case "$tag" in color_transfer) option=color_trc;; color_space) option=colorspace;; *) option=$tag;; esac
+    set -- "$@" "-$option" "$value"
+done
+ffmpeg -nostdin -v error -i "$temp/video.mp4" -map 0 -c copy "$@" \
+    -movflags +faststart -movie_timescale 90000 "$temp/copy.mp4"
+if [ "$(wc -c < "$temp/copy.mp4")" -ge "$(wc -c < "$source")" ]; then
+    echo "The original is already smaller. No viewing copy created." >&2
+    exit 0
+fi
+ln "$temp/copy.mp4" "$output"
+echo "$output"

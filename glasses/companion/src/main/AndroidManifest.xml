@@ -1,0 +1,36 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <application>
+        <activity android:name="org.mochiapps.glasses.companion.GuideShortcutActivity"
+            android:label="@string/guide_shortcut_label" android:exported="true"
+            android:permission="android.permission.MANAGE_ACCESSIBILITY"
+            android:excludeFromRecents="true" android:taskAffinity="${applicationId}.voice"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.ACCESSIBILITY_SHORTCUT_TARGET"/>
+            </intent-filter>
+            <meta-data android:name="android.accessibilityshortcut.target" android:resource="@xml/guide_shortcut"/>
+        </activity>
+        <service android:name="org.mochiapps.glasses.companion.PhoneHudService" android:exported="false" android:foregroundServiceType="camera|microphone"/>
+        <service android:name="org.mochiapps.glasses.companion.PhoneLinkService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <receiver android:name="org.mochiapps.glasses.companion.LinkRestartReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+    </application>
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
+</manifest>

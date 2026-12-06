@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <queries><package android:name="com.rokid.os.sprite.assistserver" /></queries>
+
+    <application
+        android:name=".GuideApplication"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="MoCHI Glasses HUD"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+
+        <service android:name=".DisplayCaptureService" android:exported="true"
+            android:label="MoCHI glasses display capture" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/display_capture"/>
+        </service>
+        <service android:name=".HudKeyService" android:exported="true"
+            android:label="@string/hud_keys_label" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/hud_keys"/>
+        </service>
+        <service android:name=".HudDisplayService" android:exported="true" android:process=":display"
+            android:label="@string/hud_display_label" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/hud_display"/>
+        </service>
+        <activity android:name=".GuideInputActivity" android:exported="false"
+            android:excludeFromRecents="true" android:taskAffinity="org.mochiapps.glasses.wearable.guide"
+            android:theme="@style/CaptureGate" />
+        <activity android:name=".PreviewActivity" android:exported="false"
+            android:excludeFromRecents="true" android:taskAffinity="org.mochiapps.glasses.wearable.preview"
+            android:theme="@style/CaptureGate" />
+        <service android:name=".CompanionService" android:exported="false" android:foregroundServiceType="connectedDevice|camera|microphone" />
+        <activity android:name=".CompanionSetup" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
