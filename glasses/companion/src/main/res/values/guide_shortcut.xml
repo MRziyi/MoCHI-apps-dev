@@ -1,0 +1,5 @@
+<resources>
+    <string name="guide_shortcut_label">Talk to Guide</string>
+    <string name="guide_shortcut_summary">Start or send a MoCHI Glasses voice turn.</string>
+    <string name="guide_shortcut_description">Use the phone microphone to talk to MoCHI Glasses from another app. Use the same shortcut again to send.</string>
+</resources>

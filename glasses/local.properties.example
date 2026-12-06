@@ -1,0 +1,3 @@
+# Optional SIGCHI sign-in settings. Set model API keys in the app.
+# sigchiClientId=
+# sigchiCallbackHost=

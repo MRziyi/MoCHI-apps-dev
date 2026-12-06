@@ -1,0 +1,37 @@
+#!/bin/sh
+# Move the latest finalized onboard recording into the project over USB.
+set -eu
+serial=${1:-}
+if [ -z "$serial" ]; then
+    for device in $(adb devices | awk '$2=="device" {print $1}'); do
+        if adb -s "$device" shell pm path org.mochiapps.glasses.wearable | grep -q '^package:'; then
+            [ -z "$serial" ] || { echo "Multiple glasses connected. Pass an ADB serial." >&2; exit 1; }
+            serial=$device
+        fi
+    done
+fi
+[ -n "$serial" ] || { echo "No MoCHI glasses connected over ADB." >&2; exit 1; }
+remote=$(adb -s "$serial" shell 'ls -t /sdcard/Movies/MoCHI-Glasses/MoCHI-*.mp4 2>/dev/null | head -1' | tr -d '\r')
+name=${remote##*/}
+[ "$remote" = "/sdcard/Movies/MoCHI-Glasses/$name" ] || { echo "No finalized recording found." >&2; exit 1; }
+case "$name" in MoCHI-*.mp4) ;; *) echo "No finalized recording found." >&2; exit 1;; esac
+case "$name" in *[!a-zA-Z0-9.-]*) echo "Unexpected recording filename." >&2; exit 1;; esac
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+dir="${2:-$root/videos}"
+mkdir -p "$dir"
+temp=$(mktemp -d "$dir/.pull.XXXXXX")
+trap 'rm -f "$temp/$name"; rmdir "$temp"' EXIT
+expected=$(adb -s "$serial" shell sha256sum "$remote" | awk '{print $1}')
+[ "${#expected}" -eq 64 ] || { echo "Cannot read recording checksum." >&2; exit 1; }
+case "$expected" in *[!0-9a-f]*) exit 1;; esac
+dest="$dir/$name"
+if [ ! -e "$dest" ]; then
+    adb -s "$serial" pull "$remote" "$temp/$name"
+    [ "$(shasum -a 256 "$temp/$name" | awk '{print $1}')" = "$expected" ] || { echo "Incomplete transfer; recording retained on glasses." >&2; exit 1; }
+    ln "$temp/$name" "$dest"
+fi
+[ -f "$dest" ] && [ ! -L "$dest" ] && [ "$(shasum -a 256 "$dest" | awk '{print $1}')" = "$expected" ] ||
+    { echo "Local filename collision; both files retained." >&2; exit 1; }
+sync
+adb -s "$serial" shell "sha256sum '$remote' | grep -q '^$expected ' && rm '$remote'"
+echo "$dest"

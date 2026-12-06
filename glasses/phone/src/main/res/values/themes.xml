@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind the Compose UI, so the app opens without a flash of the wrong color. -->
+    <style name="Theme.Mochi" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/mochi_background</item>
+        <item name="android:colorAccent">@color/mochi_accent</item>
+    </style>
+</resources>
